@@ -107,7 +107,14 @@ public final class WindowEngine {
     /// 把已贴靠的窗口拖走时，它应该恢复成的框（辅助功能坐标），鼠标仍在标题栏里同样的相对位置。
     /// 窗口没被 Tessera 贴靠过、或者贴靠后已经被别的方式改过，返回 nil。
     public func unsnapFrame(for window: WindowHandle, cursor: CGPoint) -> CGRect? {
-        // TODO(tdd): 待实现
-        nil
+        let frame = window.frame
+        // 拖动一开始窗口已经跟着鼠标挪了，所以只比大小：大小还是 Tessera 摆的那样，才算贴靠状态。
+        guard let record = records[window.identity], record.snapped.size == frame.size, frame.width > 0 else {
+            return nil
+        }
+        records[window.identity] = nil
+        let ratio = (cursor.x - frame.minX) / frame.width
+        let x = (cursor.x - ratio * record.original.width).rounded()
+        return CGRect(x: x, y: frame.minY, width: record.original.width, height: record.original.height)
     }
 }

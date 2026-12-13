@@ -195,4 +195,42 @@ struct WindowEngineTests {
         engine.perform(.leftHalf, on: window, displays: Screens.dual, targetDisplay: Screens.leftOfPrimary)
         #expect(window.frame == CGRect(x: -1920, y: 30, width: 960, height: 1050))
     }
+
+    @Test("拖走恢复原尺寸：缩回贴靠前的大小，鼠标还在标题栏同样的相对位置")
+    func unsnapRestoresSizeUnderCursor() {
+        let window = FakeWindow(CGRect(x: 100, y: 200, width: 800, height: 600))
+        engine.perform(.leftHalf, on: window, displays: [Screens.ultrawide])
+        // 用户刚开始拖：窗口已经跟着鼠标挪了一点，大小没变。鼠标在标题栏横向 (640-10)/1280 处。
+        window.setFrame(CGRect(x: 10, y: 40, width: 1280, height: 1050))
+        let restored = engine.unsnapFrame(for: window, cursor: CGPoint(x: 640, y: 50))
+        // 新宽 800，鼠标仍在 0.4921875 处：x = 640 - 393.75，取整 246；顶边不变。
+        #expect(restored == CGRect(x: 246, y: 40, width: 800, height: 600))
+    }
+
+    @Test("拖走恢复原尺寸：没被贴靠过的窗口不恢复")
+    func unsnapWithoutRecord() {
+        let window = FakeWindow(CGRect(x: 100, y: 200, width: 800, height: 600))
+        #expect(engine.unsnapFrame(for: window, cursor: CGPoint(x: 300, y: 210)) == nil)
+    }
+
+    @Test("拖走恢复原尺寸：贴靠后被改过大小的不恢复")
+    func unsnapAfterResize() {
+        let window = FakeWindow(CGRect(x: 100, y: 200, width: 800, height: 600))
+        engine.perform(.leftHalf, on: window, displays: [Screens.ultrawide])
+        window.setFrame(CGRect(x: 0, y: 30, width: 1000, height: 1050))
+        #expect(engine.unsnapFrame(for: window, cursor: CGPoint(x: 500, y: 40)) == nil)
+    }
+
+    @Test("拖走恢复过一次后，就不算贴靠状态了：再拖、按还原都不动")
+    func unsnapClearsRecord() {
+        let window = FakeWindow(CGRect(x: 100, y: 200, width: 800, height: 600))
+        engine.perform(.leftHalf, on: window, displays: [Screens.ultrawide])
+        if let restored = engine.unsnapFrame(for: window, cursor: CGPoint(x: 640, y: 40)) {
+            window.setFrame(restored)
+        }
+        #expect(engine.unsnapFrame(for: window, cursor: CGPoint(x: 640, y: 40)) == nil)
+        let afterDrag = window.frame
+        engine.perform(.restore, on: window, displays: [Screens.ultrawide])
+        #expect(window.frame == afterDrag)
+    }
 }
