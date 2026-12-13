@@ -4,8 +4,8 @@
 
 **Blocked by:** 12～17
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] README 中英文写清新功能
-- [ ] 自测清单全部走过
-- [ ] v0.1.0 Release 建好
+- [x] README 中英文写清新功能
+- [x] 自测清单全部走过
+- [x] v0.1.0 Release 建好
