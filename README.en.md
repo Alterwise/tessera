@@ -1,26 +1,48 @@
 <p align="center">
-  <img src="docs/images/hero-en.png" alt="Tessera: snap windows into place with the keyboard or by dragging" width="100%">
+  <img src="docs/images/icon.png" width="128" height="128" alt="Tessera icon">
+</p>
+
+<h1 align="center">Tessera</h1>
+
+<p align="center">
+  <b>Every window, right where it belongs.</b><br>
+  One shortcut or a quick drag, and your Mac is tidy again.
 </p>
 
 <p align="center">
-  <a href="https://github.com/maxiaoyancn/tessera/releases/latest"><b>Download</b></a> ·
-  <a href="#install">Install</a> ·
-  <a href="#faq">FAQ</a> ·
-  <a href="README.md">中文</a>
+  <a href="https://github.com/maxiaoyancn/tessera/releases/latest"><b>Download ›</b></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="#install">How to install ›</a>
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="README.md">中文 ›</a>
 </p>
 
-Tessera is a macOS window manager that lives in the menu bar. Press a shortcut, or drag a window to a screen edge, and it snaps the window into halves, thirds, quarters, sixths and more. It's especially handy on ultrawide screens and with several displays.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
+    <img src="docs/images/hero-light.png" width="100%" alt="A display with three windows snapped to the left half, the top right quarter and the bottom right quarter">
+  </picture>
+</p>
 
-- **Free and open source** (MIT), no in-app purchases
-- **Small**: about 1 MB, built only on Apple frameworks with no third-party code
-- **Quiet**: no network access, no data collection
-- **Apple silicon and Intel**, macOS 14 or later; English and Chinese
+<p align="center">
+  <sub>Free and open source · About 1 MB · No network, no data collection · Apple silicon and Intel · macOS 14 or later</sub>
+</p>
 
-## 29 layouts, one shortcut away
+<br>
 
-Halves, quarters, thirds, two-thirds, four columns, sixths, maximize, center, restore and moving between displays: 29 actions in all. The default shortcuts start with ⌃⌥, so they'll feel familiar if you've used other window tools. Every shortcut can be changed or cleared.
+<h2 align="center">29 layouts.<br>Each one a shortcut away.</h2>
 
-<p align="center"><img src="docs/images/layouts-en.png" alt="The 29 layouts and their default shortcuts" width="100%"></p>
+<p align="center">
+  Halves, quarters, thirds, two-thirds, four columns and sixths,<br>
+  plus maximize, center, restore and moving between displays. Shortcuts start with ⌃⌥, and every one can be changed.
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/layouts-dark-en.png">
+    <img src="docs/images/layouts-light-en.png" width="100%" alt="The 26 grid layouts and their default shortcuts">
+  </picture>
+</p>
 
 <details>
 <summary>All default shortcuts</summary>
@@ -43,80 +65,150 @@ Shortcuts act on the front window. On a display in portrait orientation, thirds,
 
 </details>
 
-## Drag to an edge to snap
+<br>
 
-Drag a window by its title bar to a screen edge or corner: a translucent preview shows where it will go, and it snaps there when you let go. Hold ⇧ while dragging and the screen splits into a 3×2 grid of sixths; along the bottom edge it becomes four columns. Drag a snapped window away and it goes back to its earlier size.
-
-<p align="center"><img src="docs/images/drag-en.png" alt="Drag zones: corners, edges, top and bottom, and the grid shown while holding Shift" width="100%"></p>
-
-## Several displays: press again to move next door
-
-When a window already fills a layout at a screen edge, pressing the same shortcut again moves it to the neighboring display in that direction, mirrored: Left Half again (⌃⌥←) puts it on the right half of the display on the left. Displays stacked vertically work the same way. With ⌃⌥⌘← / →, a window keeps its relative position and size on the other display.
-
-<p align="center"><img src="docs/images/edge-switch-en.png" alt="Pushing a window to the next display" width="100%"></p>
-
-## Custom layouts
-
-Need something the 29 layouts don't cover? Drag across a 12×6 grid or type percentages to make your own. Give it a name and a shortcut, and it shows up in the menu bar next to the built-in ones.
-
-<p align="center"><img src="docs/images/settings-custom-en.png" alt="Custom layouts settings" width="720"></p>
-
-## App workspaces: your desk in one keystroke
-
-Arrange the apps you use together, click + › “New from Current Windows” under the workspace list in Settings, and bring it back later with one shortcut. For example, “Coding”: VS Code on the left two-thirds of the main display, Chrome on the right third, Slack on the other display. Apps that aren't running are opened first; if a recorded display isn't connected, the window goes to the main display.
-
-<p align="center"><img src="docs/images/settings-workspaces-en.png" alt="App workspaces settings" width="720"></p>
-
-## Make it yours
-
-- **Window gaps** between windows and around the screen edges
-- **Drag behavior**: edge sensitivity, preview color and opacity, and an optional key (⌥ / ⌃ / ⌘) to hold for snapping
-- **Excluded apps**: while a game or remote desktop app is in front, Tessera leaves your shortcuts to it
-- **Language**: system default, English or Chinese
-- **Open at login** and **settings export / import**
+<h2 align="center">Drag to an edge.<br>It just fits.</h2>
 
 <p align="center">
-  <img src="docs/images/settings-general-en.png" alt="General settings" width="49%">
-  <img src="docs/images/settings-drag-en.png" alt="Dragging settings" width="49%">
+  Drag a window to a screen edge or corner and a frosted-glass preview shows where it will go. Let go, and it's there.<br>
+  Hold ⇧ to split the screen into sixths. Drag a snapped window away and it returns to its earlier size.
 </p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/drag-dark.png">
+    <img src="docs/images/drag-light.png" width="100%" alt="Left: a window dragged to the left edge, with a frosted preview over the left half. Right: dragging with Shift held splits the screen into six cells, with the preview in the top right one">
+  </picture>
+</p>
+
+<details>
+<summary>Where each zone snaps to</summary>
+
+| Drag to | Snaps to |
+|---|---|
+| A corner | A quarter |
+| The top edge | Maximize |
+| The middle of a side edge | Left / right half |
+| The upper / lower part of a side edge | Top / bottom half |
+| The bottom edge | A third; where two thirds meet, two-thirds |
+| One of six cells, holding ⇧ | A sixth |
+| One of four parts of the bottom edge, holding ⇧ | Columns 1–4 |
+
+</details>
+
+<br>
+
+<h2 align="center">Several displays.<br>One smooth move.</h2>
+
+<p align="center">
+  When a window is already snapped to a screen edge, press the same shortcut again<br>
+  and it moves to the display on that side, in the mirrored spot. Stacked displays work the same way.
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/edge-switch-dark.png">
+    <img src="docs/images/edge-switch-light.png" width="100%" alt="A window on the left half of the main display moves to the right half of the display on the left after pressing ⌃⌥← again">
+  </picture>
+</p>
+
+<br>
+
+<h2 align="center">Your layouts.<br>Your workspace.</h2>
+
+<p align="center">
+  Drag across a 12×6 grid to make a layout of your own, and give it a shortcut.<br>
+  Arrange the apps you use together, save them as a workspace, and bring them all back with one keystroke. Apps that aren't running open first.
+</p>
+
+<p align="center">
+  <img src="docs/images/settings-custom-en.png" width="49%" alt="Custom layouts settings">
+  <img src="docs/images/settings-workspaces-en.png" width="49%" alt="App workspaces settings">
+</p>
+
+<br>
+
+<h2 align="center">The details,<br>the way you like them.</h2>
+
+<p align="center">
+  Window gaps, edge sensitivity, preview color, a key to hold for snapping, apps to leave alone, and the interface language<br>
+  are all in Settings. Export them to a file and import it on your next Mac.
+</p>
+
+<p align="center">
+  <img src="docs/images/settings-general-en.png" width="49%" alt="General settings">
+  <img src="docs/images/settings-drag-en.png" width="49%" alt="Dragging settings">
+</p>
+
+<br>
+
+<h2 align="center">Small. Quiet. Open.</h2>
+
+<p align="center">
+  Built only on Apple frameworks, with no third-party code. No network access, no data collection.<br>
+  Open source under the MIT license, with no in-app purchases or subscriptions.
+</p>
+
+<br>
 
 ## Install
 
-Requirements: macOS 14 (Sonoma) or later, on a Mac with Apple silicon or an Intel processor.
+Requires macOS 14 (Sonoma) or later, on a Mac with Apple silicon or an Intel processor.
 
 1. Download `Tessera-<version>.zip` from [Releases](https://github.com/maxiaoyancn/tessera/releases/latest), unzip it and move `Tessera.app` to Applications.
-2. macOS blocks it the first time you open it, because the app isn't notarized by Apple (the author has no paid developer account). Either:
-   - open System Settings › Privacy & Security, find the message about Tessera near the bottom and click “Open Anyway”; or
-   - run this in Terminal:
-     ```bash
-     xattr -dr com.apple.quarantine /Applications/Tessera.app
-     ```
-3. Grant permission: Tessera needs permission to control your Mac to move and resize other apps' windows. The first time you open it, a window explains this; click “Open System Settings” and turn on Tessera under Privacy & Security › Device Control and Data Access (called Accessibility before macOS 27). If it isn't listed, click + and choose Tessera in Applications. The window changes to “All set” by itself.
+2. macOS blocks it the first time, because the app isn't notarized by Apple (the author has no paid developer account). Click “Open Anyway” near the bottom of System Settings › Privacy & Security, or run this in Terminal:
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/Tessera.app
+   ```
+3. Follow the welcome window: turn on Tessera under Privacy & Security › Device Control and Data Access (called Accessibility before macOS 27). If it isn't listed, click + and choose Tessera in Applications. The welcome window changes to “All set” by itself.
 
-### Updating
+**Updating**: quit Tessera, replace it in Applications with the new version and open it. No new permission is needed.
 
-Download the new zip, quit Tessera, replace the old `Tessera.app` in Applications with the new one and open it. No new permission is needed.
+<details>
+<summary>Why updates keep the permission</summary>
 
-> Why not: release builds are signed ad hoc rather than with a paid developer certificate, and each build has a different signature hash. So Tessera's signature says to identify it by its bundle ID, `io.github.maxiaoyancn.tessera`, and macOS records the permission against that, which later versions also match. The trade-off: any other program claiming the same bundle ID would get the same permission. Downloading only from this repository's Releases avoids that.
->
-> If shortcuts and dragging stop working after an update, run `tccutil reset Accessibility io.github.maxiaoyancn.tessera` in Terminal to clear the old permission record, then open Tessera and grant permission once.
+Release builds are signed ad hoc rather than with a paid developer certificate, and each build has a different signature hash. So Tessera's signature says to identify it by its bundle ID, `io.github.maxiaoyancn.tessera`, and macOS records the permission against that, which later versions also match. The trade-off: any other program claiming the same bundle ID would get the same permission. Downloading only from this repository's Releases avoids that.
+
+If shortcuts and dragging stop working after an update, run `tccutil reset Accessibility io.github.maxiaoyancn.tessera` in Terminal to clear the old permission record, then open Tessera and grant permission once.
+
+</details>
 
 ## FAQ
 
-**Why does Tessera need Device Control and Data Access (Accessibility) permission?**
+<details>
+<summary>Why does Tessera need Device Control and Data Access (Accessibility) permission?</summary>
+
 macOS only lets apps with this permission move and resize other apps' windows; every window manager needs it. Tessera uses it only to read and set window positions and sizes. It doesn't read window contents and doesn't go online.
 
-**Can I use it alongside another window manager?**
-Better not: both would grab the same shortcuts and react to the same drags. Also, since macOS 15 macOS can tile windows dragged to a screen edge; if that's on, it competes with Tessera's dragging. Turn one of them off in System Settings › Desktop & Dock › Windows.
+</details>
 
-**Why doesn't a window fill half the screen?**
+<details>
+<summary>Can I use it alongside another window manager?</summary>
+
+Better not: both would grab the same shortcuts and react to the same drags. Since macOS 15, macOS can also tile windows dragged to a screen edge; if that's on, it competes with Tessera's dragging. Turn one of them off in System Settings › Desktop & Dock › Windows.
+
+</details>
+
+<details>
+<summary>Why doesn't a window fill half the screen?</summary>
+
 Some apps set a minimum window width, which can be wider than half of a small screen. Tessera then keeps the window against the target's screen edge so it doesn't run off the screen.
 
-**Can it move windows to another desktop (Space)? What about full-screen windows?**
+</details>
+
+<details>
+<summary>Can it move windows to another desktop (Space)? What about full-screen windows?</summary>
+
 No to both. macOS has no public API for third-party apps to move windows between Spaces, and Tessera leaves full-screen windows alone.
 
-**Shortcuts don't work?**
+</details>
+
+<details>
+<summary>Shortcuts don't work?</summary>
+
 Open the menu bar icon and look for “Permission Needed”; if it's there, grant permission as described above. If an app is in Excluded Apps, Tessera leaves your shortcuts to it while it's in front.
+
+</details>
 
 ## Automation
 
@@ -130,13 +222,7 @@ open -g "tessera://perform?workspace=Coding"     # an app workspace, by name
 
 ## Development
 
-You need the full Xcode 16 or later (the Command Line Tools alone aren't enough: the SwiftUI macros used by the settings window only ship with Xcode). The first time, accept the Xcode license:
-
-```bash
-sudo /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -license accept
-```
-
-Common commands:
+You need the full Xcode 16 or later (the Command Line Tools alone aren't enough: the SwiftUI macros used by the settings window only ship with Xcode). The first time, accept the Xcode license in Terminal: `sudo xcodebuild -license accept`.
 
 ```bash
 # Run the unit tests with Xcode's toolchain, without changing the system default
@@ -145,7 +231,7 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --scratch-pa
 # Build and install into /Applications (this Mac's architecture only, ad hoc signed)
 ./scripts/install.sh
 
-# Build only; the app ends up in build/app.noindex/Tessera.app
+# Build only; the app ends up in build/app.noindex/Tessera.app (.noindex folders stay out of Spotlight)
 ./scripts/build-app.sh
 
 # Regenerate the README images (settings screenshots are rendered off screen with sample data; no screen recording permission needed)
@@ -159,13 +245,7 @@ build/app.noindex/Tessera.app/Contents/MacOS/Tessera --readme-images docs/images
 git config core.hooksPath .githooks
 ```
 
-The code has two parts:
-
 - `Sources/TesseraCore`: pure logic with unit tests, no AppKit. Layout geometry, multi-display coordinates, the window engine, drag zones, shortcut settings, custom layouts, app workspaces, settings export/import.
 - `Sources/Tessera`: the menu bar app. Reading and writing windows (Accessibility API), global shortcuts (Carbon), drag monitoring, menus, settings.
 
-The requirements are in [docs/spec.md](docs/spec.md) (Chinese).
-
-## License
-
-[MIT](LICENSE)
+The requirements are in [docs/spec.md](docs/spec.md) (Chinese). Released under the [MIT](LICENSE) license.
