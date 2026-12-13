@@ -52,6 +52,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// 自动化入口：tessera://perform?action=<动作名>，对最前面的窗口执行动作。
+    /// 用 `open -g` 打开就不会把 Tessera 切到前台，脚本、Raycast、Alfred 都能调。
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls {
+            guard url.scheme == "tessera", url.host == "perform",
+                  let name = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                      .queryItems?.first(where: { $0.name == "action" })?.value,
+                  let action = LayoutAction(rawValue: name) else { continue }
+            performer.perform(action)
+        }
+    }
+
     private func updateExclusion() {
         let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
         hotkeys.setSuspended(settings.isExcluded(front), for: .excludedAppActive)
