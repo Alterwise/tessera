@@ -77,6 +77,33 @@ final class AppSettings {
         }
     }
 
+    /// 自定义布局。
+    var customLayouts: [CustomLayout] {
+        didSet {
+            CustomLayoutStorage.save(customLayouts, to: defaults)
+            onShortcutsChanged?()
+        }
+    }
+
+    /// App 组合。
+    var workspaces: [Workspace] = [] {
+        didSet { onShortcutsChanged?() }
+    }
+
+    /// 三类快捷键放在一起：查撞键、注册全局快捷键。
+    var registry: ShortcutRegistry {
+        ShortcutRegistry(shortcuts: shortcuts, customLayouts: customLayouts, workspaces: workspaces)
+    }
+
+    /// 快捷键属于谁，显示给用户看的名字。
+    func title(of owner: ShortcutOwner) -> String {
+        switch owner {
+        case let .action(action): return action.title
+        case let .customLayout(id): return customLayouts.first { $0.id == id }?.name ?? "?"
+        case let .workspace(id): return workspaces.first { $0.id == id }?.name ?? "?"
+        }
+    }
+
     var shortcuts: ShortcutMap {
         didSet {
             ShortcutStorage.save(shortcuts, to: defaults)
@@ -98,6 +125,7 @@ final class AppSettings {
         dragModifier = DragModifier(rawValue: defaults.string(forKey: Key.dragModifier) ?? "") ?? .none
         excludedBundleIDs = defaults.stringArray(forKey: Key.excluded) ?? []
         shortcuts = ShortcutStorage.load(from: defaults)
+        customLayouts = CustomLayoutStorage.load(from: defaults)
     }
 
     func isExcluded(_ bundleIdentifier: String?) -> Bool {

@@ -98,3 +98,17 @@
 "settings.drag.color" = "Preview color";
 "settings.drag.opacity" = "Preview opacity";
 "settings.drag.lookSection" = "Preview";
+"group.custom" = "Custom Layouts";
+"group.workspaces" = "App Workspaces";
+"settings.tab.custom" = "Custom Layouts";
+"settings.custom.empty" = "No custom layouts yet. Click + to add one.";
+"settings.custom.pick" = "Select a layout on the left, or click + to add one.";
+"settings.custom.newName" = "Layout %d";
+"settings.custom.name" = "Name";
+"settings.custom.region" = "Area";
+"settings.custom.gridHint" = "Drag across the grid to pick an area, or type percentages below. Percentages are of the screen area left after the menu bar and Dock.";
+"settings.custom.left" = "Left";
+"settings.custom.top" = "Top";
+"settings.custom.width" = "Width";
+"settings.custom.height" = "Height";
+"settings.custom.shortcut" = "Shortcut";

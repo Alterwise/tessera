@@ -25,14 +25,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let statusItem = StatusItemController(permission: permission, settings: settings)
         statusItem.onShowOnboarding = { [weak self] in self?.onboarding.show() }
         statusItem.onShowSettings = { [weak self] in self?.settingsWindow.show() }
-        statusItem.onPerform = { [weak self] action in self?.performer.perform(action) }
+        statusItem.onPerform = { [weak self] owner in self?.performer.perform(owner) }
         self.statusItem = statusItem
 
-        hotkeys.onAction = { [weak self] action in self?.performer.perform(action) }
-        hotkeys.register(settings.shortcuts.bindings)
+        hotkeys.onAction = { [weak self] owner in self?.performer.perform(owner) }
+        hotkeys.register(settings.registry.allBindings)
         settings.onShortcutsChanged = { [weak self] in
             guard let self else { return }
-            hotkeys.register(settings.shortcuts.bindings)
+            hotkeys.register(settings.registry.allBindings)
         }
 
         // 排除的 App 到最前面时，把快捷键让给它。
@@ -54,15 +54,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// 自动化入口：tessera://perform?action=<动作名>，对最前面的窗口执行动作。
-    /// 用 `open -g` 打开就不会把 Tessera 切到前台，脚本、Raycast、Alfred 都能调。
+    /// 自动化入口，用 `open -g` 打开就不会把 Tessera 切到前台，脚本、Raycast、Alfred 都能调：
+    /// - tessera://perform?action=<动作名>：对最前面的窗口执行 29 个动作之一
+    /// - tessera://perform?layout=<自定义布局名>：套用自定义布局
+    /// - tessera://perform?workspace=<App 组合名>：应用 App 组合
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls {
             guard url.scheme == "tessera", url.host == "perform",
-                  let name = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-                      .queryItems?.first(where: { $0.name == "action" })?.value,
-                  let action = LayoutAction(rawValue: name) else { continue }
-            performer.perform(action)
+                  let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems else { continue }
+            func value(_ name: String) -> String? { items.first(where: { $0.name == name })?.value }
+            if let name = value("action"), let action = LayoutAction(rawValue: name) {
+                performer.perform(.action(action))
+            } else if let name = value("layout"), let layout = settings.customLayouts.first(where: { $0.name == name }) {
+                performer.perform(.customLayout(layout.id))
+            } else if let name = value("workspace"), let workspace = settings.workspaces.first(where: { $0.name == name }) {
+                performer.perform(.workspace(workspace.id))
+            }
         }
     }
 

@@ -129,6 +129,16 @@ public final class WindowEngine {
                       width: width, height: height)
     }
 
+    /// 按百分比把窗口摆到某块屏的可用区域上（自定义布局、App 组合用）。targetDisplay 为 nil 时用窗口所在的屏。
+    public func perform(region: LayoutRegion, on window: WindowHandle, displays: [Display], targetDisplay: Display? = nil) {
+        let space = CoordinateSpace(displays: displays)
+        guard let display = targetDisplay ?? space.display(containing: window.frame, among: displays) else { return }
+        let visible = space.axRect(fromCocoa: display.visibleFrame)
+        let before = window.frame
+        place(window, at: withGap(region.clamped.rect(in: visible), in: visible), within: visible)
+        remember(window, before: before)
+    }
+
     /// 某个布局动作在某块屏上的目标框（辅助功能坐标），给拖拽预览用。居中、还原、换屏没有固定目标，返回 nil。
     public func previewFrame(for action: LayoutAction, on display: Display, displays: [Display]) -> CGRect? {
         guard let cell = action.gridCell(portrait: display.isPortrait) else { return nil }

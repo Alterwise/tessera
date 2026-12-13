@@ -98,3 +98,17 @@
 "settings.drag.color" = "预览框颜色";
 "settings.drag.opacity" = "预览框透明度";
 "settings.drag.lookSection" = "预览框";
+"group.custom" = "自定义布局";
+"group.workspaces" = "App 组合";
+"settings.tab.custom" = "自定义布局";
+"settings.custom.empty" = "还没有自定义布局，点「+」新建一个。";
+"settings.custom.pick" = "在左边选一个布局，或者点「+」新建。";
+"settings.custom.newName" = "布局 %d";
+"settings.custom.name" = "名字";
+"settings.custom.region" = "区域";
+"settings.custom.gridHint" = "在格子上按住拖出一块，或者在下面填百分比。百分比按去掉菜单栏和 Dock 之后的屏幕区域算。";
+"settings.custom.left" = "左";
+"settings.custom.top" = "上";
+"settings.custom.width" = "宽";
+"settings.custom.height" = "高";
+"settings.custom.shortcut" = "快捷键";

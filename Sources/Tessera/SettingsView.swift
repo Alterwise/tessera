@@ -17,6 +17,8 @@ struct SettingsView: View {
                 .tabItem { Label(L10n.text("settings.tab.drag"), systemImage: "hand.draw") }
             ShortcutSettings(settings: settings, onRecordingChanged: onRecordingChanged)
                 .tabItem { Label(L10n.text("settings.tab.shortcuts"), systemImage: "keyboard") }
+            CustomLayoutsSettings(settings: settings, onRecordingChanged: onRecordingChanged)
+                .tabItem { Label(L10n.text("settings.tab.custom"), systemImage: "square.grid.3x2") }
             ExcludedAppsSettings(settings: settings)
                 .tabItem { Label(L10n.text("settings.tab.excluded"), systemImage: "nosign") }
             AboutSettings()
@@ -220,13 +222,14 @@ private struct ShortcutSettings: View {
     }
 
     private func record(_ combo: KeyCombo, for action: LayoutAction) {
+        if let owner = settings.registry.owner(of: combo, excluding: .action(action)) {
+            message = L10n.format("settings.shortcuts.conflict", KeyComboFormatter.string(for: combo), settings.title(of: owner))
+            return
+        }
         var map = settings.shortcuts
-        switch map.assign(combo, to: action) {
-        case .assigned:
+        if map.assign(combo, to: action) == .assigned {
             settings.shortcuts = map
             message = nil
-        case let .conflict(other):
-            message = L10n.format("settings.shortcuts.conflict", KeyComboFormatter.string(for: combo), other.title)
         }
     }
 }

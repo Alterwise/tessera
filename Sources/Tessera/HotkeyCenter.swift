@@ -6,9 +6,9 @@ import TesseraCore
 @MainActor
 final class HotkeyCenter {
     private var refs: [EventHotKeyRef] = []
-    private var actionsByID: [UInt32: LayoutAction] = [:]
+    private var ownersByID: [UInt32: ShortcutOwner] = [:]
     private var handlerInstalled = false
-    private var bindings: [LayoutAction: KeyCombo] = [:]
+    private var bindings: [ShortcutOwner: KeyCombo] = [:]
     /// 暂停快捷键的原因。有任何一个原因就暂停。
     enum SuspendReason: Hashable {
         /// 在设置里录新快捷键。
@@ -19,12 +19,12 @@ final class HotkeyCenter {
     private var suspendReasons: Set<SuspendReason> = []
     var isSuspended: Bool { !suspendReasons.isEmpty }
 
-    var onAction: ((LayoutAction) -> Void)?
+    var onAction: ((ShortcutOwner) -> Void)?
 
     /// 注册的组合键里，有哪些被系统拒绝了（一般是被别的 App 用 Carbon 独占了）。
-    private(set) var failed: [LayoutAction] = []
+    private(set) var failed: [ShortcutOwner] = []
 
-    func register(_ bindings: [LayoutAction: KeyCombo]) {
+    func register(_ bindings: [ShortcutOwner: KeyCombo]) {
         self.bindings = bindings
         guard !isSuspended else { return }
         apply()
@@ -42,8 +42,7 @@ final class HotkeyCenter {
         installHandlerIfNeeded()
         unregisterAll()
         failed = []
-        for (index, action) in LayoutAction.allCases.enumerated() {
-            guard let combo = bindings[action] else { continue }
+        for (index, (owner, combo)) in bindings.enumerated() {
             let id = UInt32(index + 1)
             var ref: EventHotKeyRef?
             let hotKeyID = EventHotKeyID(signature: OSType(0x5453_5241), id: id) // 'TSRA'
@@ -51,9 +50,9 @@ final class HotkeyCenter {
                                              hotKeyID, GetApplicationEventTarget(), 0, &ref)
             if status == noErr, let ref {
                 refs.append(ref)
-                actionsByID[id] = action
+                ownersByID[id] = owner
             } else {
-                failed.append(action)
+                failed.append(owner)
             }
         }
     }
@@ -61,7 +60,7 @@ final class HotkeyCenter {
     private func unregisterAll() {
         refs.forEach { UnregisterEventHotKey($0) }
         refs = []
-        actionsByID = [:]
+        ownersByID = [:]
     }
 
     private func installHandlerIfNeeded() {
@@ -76,8 +75,8 @@ final class HotkeyCenter {
                               nil, MemoryLayout<EventHotKeyID>.size, nil, &hotKeyID)
             let center = Unmanaged<HotkeyCenter>.fromOpaque(context).takeUnretainedValue()
             MainActor.assumeIsolated {
-                if let action = center.actionsByID[hotKeyID.id] {
-                    center.onAction?(action)
+                if let owner = center.ownersByID[hotKeyID.id] {
+                    center.onAction?(owner)
                 }
             }
             return noErr

@@ -11,7 +11,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     var onShowOnboarding: (() -> Void)?
     var onShowSettings: (() -> Void)?
-    var onPerform: ((LayoutAction) -> Void)?
+    var onPerform: ((ShortcutOwner) -> Void)?
 
     init(permission: AccessibilityPermission, settings: AppSettings) {
         self.permission = permission
@@ -40,20 +40,22 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         }
 
         for group in ActionGroup.allCases {
-            let header = NSMenuItem(title: group.title, action: nil, keyEquivalent: "")
-            header.isEnabled = false
-            menu.addItem(header)
+            addHeader(group.title)
             for action in group.actions {
-                let item = NSMenuItem(title: action.title, action: #selector(performAction(_:)), keyEquivalent: "")
-                item.target = self
-                item.representedObject = action.rawValue
-                item.indentationLevel = 1
-                item.isEnabled = permission.isTrusted
-                if let combo = settings.shortcuts[action], let equivalent = KeyEquivalents.menuEquivalent(for: combo) {
-                    item.keyEquivalent = equivalent.key
-                    item.keyEquivalentModifierMask = equivalent.modifiers
-                }
-                menu.addItem(item)
+                addItem(title: action.title, owner: .action(action), combo: settings.shortcuts[action])
+            }
+        }
+
+        if !settings.customLayouts.isEmpty {
+            addHeader(L10n.text("group.custom"))
+            for layout in settings.customLayouts {
+                addItem(title: layout.name, owner: .customLayout(layout.id), combo: layout.shortcut)
+            }
+        }
+        if !settings.workspaces.isEmpty {
+            addHeader(L10n.text("group.workspaces"))
+            for workspace in settings.workspaces {
+                addItem(title: workspace.name, owner: .workspace(workspace.id), combo: workspace.shortcut)
             }
         }
 
@@ -68,9 +70,28 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         menu.addItem(NSMenuItem(title: L10n.text("menu.quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
     }
 
+    private func addHeader(_ title: String) {
+        let header = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        header.isEnabled = false
+        menu.addItem(header)
+    }
+
+    private func addItem(title: String, owner: ShortcutOwner, combo: KeyCombo?) {
+        let item = NSMenuItem(title: title, action: #selector(performAction(_:)), keyEquivalent: "")
+        item.target = self
+        item.representedObject = OwnerBox(owner)
+        item.indentationLevel = 1
+        item.isEnabled = permission.isTrusted
+        if let combo, let equivalent = KeyEquivalents.menuEquivalent(for: combo) {
+            item.keyEquivalent = equivalent.key
+            item.keyEquivalentModifierMask = equivalent.modifiers
+        }
+        menu.addItem(item)
+    }
+
     @objc private func performAction(_ sender: NSMenuItem) {
-        guard let raw = sender.representedObject as? String, let action = LayoutAction(rawValue: raw) else { return }
-        onPerform?(action)
+        guard let box = sender.representedObject as? OwnerBox else { return }
+        onPerform?(box.owner)
     }
 
     @objc private func showOnboarding() { onShowOnboarding?() }
@@ -80,4 +101,10 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         NSApp.activate()
         NSApp.orderFrontStandardAboutPanel(nil)
     }
+}
+
+/// 菜单项的 representedObject 要是对象，用它包一下 ShortcutOwner。
+private final class OwnerBox: NSObject {
+    let owner: ShortcutOwner
+    init(_ owner: ShortcutOwner) { self.owner = owner }
 }
