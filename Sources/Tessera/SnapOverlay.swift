@@ -1,6 +1,6 @@
 import AppKit
 
-/// 拖拽时的预览：一个半透明的高亮框（目标位置），细分模式下再加一层格子线。
+/// 拖拽时的预览：一块毛玻璃高亮框（目标位置），细分模式下再加一层格子线。
 /// 两个浮层都不抢焦点、不接收鼠标。
 @MainActor
 final class SnapOverlay {
@@ -12,7 +12,6 @@ final class SnapOverlay {
         if let view = highlight.contentView as? HighlightView {
             view.color = color
             view.opacity = opacity
-            view.needsDisplay = true
         }
         (grid.contentView as? GridView)?.color = color
         if let gridBounds, !cells.isEmpty {
@@ -63,18 +62,66 @@ private final class OverlayPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
-/// 目标位置的高亮框：跟系统强调色，半透明填充加描边。
+/// 目标位置的高亮框：毛玻璃底，上面一层强调色（或自选颜色）的半透明填充，加一圈描边，
+/// 跟 macOS 自带的窗口平铺预览一个样子。
 private final class HighlightView: NSView {
-    var color: NSColor = .controlAccentColor
-    var opacity: CGFloat = 0.22
+    var color: NSColor = .controlAccentColor { didSet { tint.needsDisplay = true; tint.color = color } }
+    var opacity: CGFloat = 0.22 { didSet { tint.opacity = opacity } }
+
+    private static let radius: CGFloat = 12
+    private static let inset: CGFloat = 4
+    private let blur = NSVisualEffectView()
+    private let tint = TintView()
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        blur.material = .popover
+        blur.blendingMode = .behindWindow
+        blur.state = .active
+        blur.maskImage = Self.mask(radius: Self.radius)
+        tint.radius = Self.radius
+        addSubview(blur)
+        addSubview(tint)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    // 面板改大小（包括动画的每一帧）时都会走到这里，毛玻璃和颜色层跟着铺满。
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        // 面板刚建出来时大小是 0，往里缩会得到无效的框，这时先放一个空框。
+        let fits = bounds.width > Self.inset * 2 && bounds.height > Self.inset * 2
+        let rect = fits ? bounds.insetBy(dx: Self.inset, dy: Self.inset) : .zero
+        blur.frame = rect
+        tint.frame = rect
+    }
+
+    /// 圆角遮罩：可拉伸的圆角矩形，毛玻璃按它裁出圆角。
+    private static func mask(radius: CGFloat) -> NSImage {
+        let edge = radius * 2 + 1
+        let image = NSImage(size: NSSize(width: edge, height: edge), flipped: false) { rect in
+            NSColor.black.setFill()
+            NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
+            return true
+        }
+        image.capInsets = NSEdgeInsets(top: radius, left: radius, bottom: radius, right: radius)
+        image.resizingMode = .stretch
+        return image
+    }
+}
+
+/// 毛玻璃上面那层颜色和描边。
+private final class TintView: NSView {
+    var color: NSColor = .controlAccentColor { didSet { needsDisplay = true } }
+    var opacity: CGFloat = 0.22 { didSet { needsDisplay = true } }
+    var radius: CGFloat = 12
 
     override func draw(_ dirtyRect: NSRect) {
-        let rect = bounds.insetBy(dx: 4, dy: 4)
-        let path = NSBezierPath(roundedRect: rect, xRadius: 10, yRadius: 10)
+        let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.75, dy: 0.75), xRadius: radius, yRadius: radius)
         color.withAlphaComponent(opacity).setFill()
         path.fill()
-        path.lineWidth = 2
-        color.withAlphaComponent(0.85).setStroke()
+        path.lineWidth = 1.5
+        color.withAlphaComponent(0.75).setStroke()
         path.stroke()
     }
 }

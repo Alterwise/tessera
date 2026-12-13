@@ -39,48 +39,59 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             menu.addItem(.separator())
         }
 
-        for group in ActionGroup.allCases {
-            addHeader(group.title)
+        for (index, group) in ActionGroup.allCases.enumerated() {
+            addHeader(group.title, separated: index > 0)
             for action in group.actions {
-                addItem(title: action.title, owner: .action(action), combo: settings.shortcuts[action])
+                addItem(title: action.title, image: LayoutGlyph.image(for: action), owner: .action(action),
+                        combo: settings.shortcuts[action])
             }
         }
 
         if !settings.customLayouts.isEmpty {
-            addHeader(L10n.text("group.custom"))
+            addHeader(L10n.text("group.custom"), separated: true)
             for layout in settings.customLayouts {
-                addItem(title: layout.name, owner: .customLayout(layout.id), combo: layout.shortcut)
+                addItem(title: layout.name, image: LayoutGlyph.image(for: layout.region), owner: .customLayout(layout.id),
+                        combo: layout.shortcut)
             }
         }
         if !settings.workspaces.isEmpty {
-            addHeader(L10n.text("group.workspaces"))
+            addHeader(L10n.text("group.workspaces"), separated: true)
             for workspace in settings.workspaces {
-                addItem(title: workspace.name, owner: .workspace(workspace.id), combo: workspace.shortcut)
+                addItem(title: workspace.name, image: symbol("rectangle.3.group"), owner: .workspace(workspace.id),
+                        combo: workspace.shortcut)
             }
         }
 
         menu.addItem(.separator())
         let settingsItem = NSMenuItem(title: L10n.text("menu.settings"), action: #selector(showSettings), keyEquivalent: ",")
         settingsItem.target = self
+        settingsItem.image = symbol("gearshape")
         menu.addItem(settingsItem)
         let about = NSMenuItem(title: L10n.text("menu.about"), action: #selector(showAbout), keyEquivalent: "")
         about.target = self
+        about.image = symbol("info.circle")
         menu.addItem(about)
         menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: L10n.text("menu.quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        let quit = NSMenuItem(title: L10n.text("menu.quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        quit.image = symbol("power")
+        menu.addItem(quit)
     }
 
-    private func addHeader(_ title: String) {
-        let header = NSMenuItem(title: title, action: nil, keyEquivalent: "")
-        header.isEnabled = false
-        menu.addItem(header)
+    /// 分组标题用系统的小标题样式（macOS 14 起有），组与组之间加分隔线。
+    private func addHeader(_ title: String, separated: Bool) {
+        if separated { menu.addItem(.separator()) }
+        menu.addItem(NSMenuItem.sectionHeader(title: title))
     }
 
-    private func addItem(title: String, owner: ShortcutOwner, combo: KeyCombo?) {
+    private func symbol(_ name: String) -> NSImage? {
+        NSImage(systemSymbolName: name, accessibilityDescription: nil)
+    }
+
+    private func addItem(title: String, image: NSImage?, owner: ShortcutOwner, combo: KeyCombo?) {
         let item = NSMenuItem(title: title, action: #selector(performAction(_:)), keyEquivalent: "")
         item.target = self
         item.representedObject = OwnerBox(owner)
-        item.indentationLevel = 1
+        item.image = image
         item.isEnabled = permission.isTrusted
         if let combo, let equivalent = KeyEquivalents.menuEquivalent(for: combo) {
             item.keyEquivalent = equivalent.key
@@ -99,7 +110,15 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     @objc private func showAbout() {
         NSApp.activate()
-        NSApp.orderFrontStandardAboutPanel(nil)
+        let link = "https://github.com/maxiaoyancn/tessera"
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .center
+        let credits = NSAttributedString(string: "github.com/maxiaoyancn/tessera", attributes: [
+            .link: URL(string: link) as Any,
+            .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
+            .paragraphStyle: paragraph,
+        ])
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
     }
 }
 

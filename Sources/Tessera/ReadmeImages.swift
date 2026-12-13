@@ -25,12 +25,8 @@ enum ReadmeImages {
         let settings = AppSettings(defaults: defaults)
         fillSampleData(settings, zh: zh)
         let runner = WorkspaceRunner(engine: WindowEngine(), settings: settings)
-        let permission = AccessibilityPermission(forcedTrusted: true)
-        let heights: [SettingsTab: CGFloat] = [.general: 680, .drag: 520, .custom: 560, .workspaces: 560]
         for tab in [SettingsTab.general, .drag, .custom, .workspaces] {
-            let view = SettingsView(settings: settings, permission: permission, workspaceRunner: runner,
-                                    onRecordingChanged: { _ in }, selection: tab, height: heights[tab] ?? 560)
-            if let data = windowShot(view, title: L10n.text("settings.windowTitle")) {
+            if let data = settingsShot(tab, settings: settings, runner: runner) {
                 write(data, "settings-\(tab.rawValue)-\(suffix)", directory)
             }
         }
@@ -39,7 +35,7 @@ enum ReadmeImages {
 
     // MARK: - 示例数据
 
-    private static func fillSampleData(_ settings: AppSettings, zh: Bool) {
+    static func fillSampleData(_ settings: AppSettings, zh: Bool) {
         settings.gap = 8
         let center = CustomLayout(id: UUID(), name: zh ? "中间一半" : "Center Half",
                                   region: LayoutRegion(x: 0.25, y: 0, width: 0.5, height: 1),
@@ -371,20 +367,15 @@ enum ReadmeImages {
         return rep.representation(using: .png, properties: [:])!
     }
 
-    /// 把 SwiftUI 界面放进一个不显示出来的窗口，连标题栏一起渲染成图。
-    private static func windowShot<V: View>(_ view: V, title: String, appearance: NSAppearance.Name = .aqua) -> Data? {
-        let hosting = NSHostingView(rootView: view)
-        hosting.frame = CGRect(origin: .zero, size: hosting.fittingSize)
-        let window = ScreenshotWindow(contentRect: hosting.frame, styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
+    /// 设置窗口某一页的截图（不显示出来的窗口，连工具栏一起渲染）。
+    static func settingsShot(_ tab: SettingsTab, settings: AppSettings, runner: WorkspaceRunner,
+                             appearance: NSAppearance.Name = .aqua) -> Data? {
+        let context = SettingsContext(settings: settings, permission: AccessibilityPermission(forcedTrusted: true),
+                                      workspaceRunner: runner, onRecordingChanged: { _ in })
+        let window = ScreenshotWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
         window.appearance = NSAppearance(named: appearance)
-        window.title = title
-        window.contentView = hosting
-        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
-        hosting.layoutSubtreeIfNeeded()
-        guard let frameView = window.contentView?.superview else { return nil }
-        guard let rep = frameView.bitmapImageRepForCachingDisplay(in: frameView.bounds) else { return nil }
-        frameView.cacheDisplay(in: frameView.bounds, to: rep)
-        return rep.representation(using: .png, properties: [:])
+        SettingsWindowController.configure(window, context: context, selected: tab)
+        return WindowCapture.png(of: window)
     }
 
     private static func write(_ data: Data, _ name: String, _ directory: URL) {
@@ -392,10 +383,4 @@ enum ReadmeImages {
         try? data.write(to: url)
         print("wrote \(name).png")
     }
-}
-
-/// 截图用的窗口：不显示出来，但按活动窗口的样子画（开关、红绿灯是彩色的）。
-private final class ScreenshotWindow: NSWindow {
-    override var isKeyWindow: Bool { true }
-    override var isMainWindow: Bool { true }
 }

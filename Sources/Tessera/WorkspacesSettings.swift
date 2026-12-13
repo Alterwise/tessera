@@ -19,47 +19,43 @@ struct WorkspacesSettings: View {
     }
 
     var body: some View {
-        HStack(spacing: 0) {
-            VStack(spacing: 0) {
+        HStack(alignment: .top, spacing: 0) {
+            ListBox(canRemove: selection != nil, onRemove: {
+                settings.workspaces.removeAll { $0.id == selection }
+                selection = nil
+            }) {
+                Menu {
+                    Button(L10n.text("settings.workspaces.capture")) { captureNew() }
+                    Button(L10n.text("settings.workspaces.newEmpty")) { addEmpty() }
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+            } content: {
                 List(selection: $selection) {
                     ForEach(settings.workspaces) { workspace in
-                        Text(workspace.name).tag(workspace.id)
+                        WorkspaceRow(workspace: workspace).tag(workspace.id)
                     }
                 }
+                .listStyle(.inset)
+                .scrollContentBackground(.hidden)
                 .overlay {
                     if settings.workspaces.isEmpty {
-                        Text(L10n.text("settings.workspaces.empty"))
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                            .padding()
+                        EmptyListHint(text: L10n.text("settings.workspaces.empty"))
                     }
                 }
-                VStack(alignment: .leading, spacing: 6) {
-                    Button(L10n.text("settings.workspaces.capture")) { captureNew() }
-                    HStack(spacing: 6) {
-                        Button { addEmpty() } label: { Image(systemName: "plus") }
-                        Button { settings.workspaces.removeAll { $0.id == selection }; selection = nil } label: {
-                            Image(systemName: "minus")
-                        }
-                        .disabled(selection == nil)
-                    }
-                }
-                .padding(8)
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(width: 200)
-
-            Divider()
+            .padding([.leading, .vertical], 20)
 
             if let index = settings.workspaces.firstIndex(where: { $0.id == selection }) {
                 WorkspaceEditor(workspace: $settings.workspaces[index], settings: settings, runner: runner,
                                 onRecordingChanged: onRecordingChanged)
                     .id(settings.workspaces[index].id)
             } else {
-                Text(L10n.text("settings.workspaces.pick"))
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding()
+                EmptyListHint(text: L10n.text("settings.workspaces.pick"))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
@@ -89,15 +85,17 @@ private struct WorkspaceEditor: View {
 
     var body: some View {
         Form {
-            TextField(L10n.text("settings.custom.name"), text: $workspace.name)
-            LabeledContent(L10n.text("settings.custom.shortcut")) {
-                ShortcutRecorder(combo: workspace.shortcut, onRecordingChanged: onRecordingChanged,
-                                 onRecord: record, onClear: { workspace.shortcut = nil; message = nil })
-            }
-            if let message {
-                Label(message, systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.orange)
-                    .font(.callout)
+            Section {
+                TextField(L10n.text("settings.custom.name"), text: $workspace.name)
+                LabeledContent(L10n.text("settings.custom.shortcut")) {
+                    ShortcutRecorder(combo: workspace.shortcut, onRecordingChanged: onRecordingChanged,
+                                     onRecord: record, onClear: { workspace.shortcut = nil; message = nil })
+                }
+                if let message {
+                    Label(message, systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                        .font(.callout)
+                }
             }
 
             Section {
@@ -109,19 +107,20 @@ private struct WorkspaceEditor: View {
                         workspace.rules.removeAll { $0.id == rule.id }
                     }
                 }
-                HStack {
-                    Button(L10n.text("settings.workspaces.addApp")) { addApp() }
-                    Button(L10n.text("settings.workspaces.replace")) { workspace.rules = runner.captureCurrentArrangement() }
-                    Spacer()
-                    Button(L10n.text("settings.workspaces.apply")) { runner.apply(workspace.id) }
-                        .keyboardShortcut(.defaultAction)
-                }
             } header: {
                 Text(L10n.text("settings.workspaces.rules"))
             } footer: {
-                Text(L10n.text("settings.workspaces.footer"))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Button(L10n.text("settings.workspaces.addApp")) { addApp() }
+                        Button(L10n.text("settings.workspaces.replace")) { workspace.rules = runner.captureCurrentArrangement() }
+                        Spacer()
+                        Button(L10n.text("settings.workspaces.apply")) { runner.apply(workspace.id) }
+                            .keyboardShortcut(.defaultAction)
+                    }
+                    SettingFooter(text: L10n.text("settings.workspaces.footer"))
+                }
+                .padding(.top, 4)
             }
         }
         .formStyle(.grouped)
@@ -150,7 +149,39 @@ private struct WorkspaceEditor: View {
     }
 }
 
-/// 一条规则：App 图标和名字、放哪块屏、什么位置、删除。
+/// 左边列表里的一个组合：名字，下面一行是有几个 App。
+private struct WorkspaceRow: View {
+    let workspace: Workspace
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ZStack {
+                ForEach(Array(workspace.rules.prefix(3).enumerated().reversed()), id: \.offset) { index, rule in
+                    AppIcon(bundleID: rule.bundleID, size: 20)
+                        .offset(x: CGFloat(index) * 6)
+                }
+            }
+            .frame(width: 32, alignment: .leading)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(workspace.name).lineLimit(1)
+                Text(L10n.format(workspace.rules.count == 1 ? "settings.workspaces.appCountOne" : "settings.workspaces.appCount",
+                                 workspace.rules.count))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+/// 一条规则的位置在菜单里怎么选。区域是旧数据或手工改出来的，只显示、不能从菜单里选。
+private enum PlacementChoice: Hashable {
+    case action(LayoutAction)
+    case customLayout(UUID)
+    case region
+}
+
+/// 一条规则：App 图标和名字，右边选放哪块屏、什么位置，最右边移除。
 private struct RuleRow: View {
     @Binding var rule: WorkspaceRule
     let settings: AppSettings
@@ -158,11 +189,11 @@ private struct RuleRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: rule.bundleID)
-            Image(nsImage: url.map { NSWorkspace.shared.icon(forFile: $0.path) } ?? NSImage())
-                .resizable()
-                .frame(width: 20, height: 20)
-            Text(rule.appName).frame(width: 110, alignment: .leading).lineLimit(1)
+            AppIcon(bundleID: rule.bundleID, size: 22)
+            Text(rule.appName)
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Spacer(minLength: 4)
 
             Picker("", selection: $rule.displayName) {
                 Text(L10n.text("settings.workspaces.mainDisplay")).tag(String?.none)
@@ -171,30 +202,60 @@ private struct RuleRow: View {
                 }
             }
             .labelsHidden()
-            .frame(width: 130)
+            .fixedSize()
 
-            Menu(placementTitle) {
+            Picker("", selection: choice) {
                 ForEach(ActionGroup.allCases.filter { $0 != .other && $0 != .displays }) { group in
                     Section(group.title) {
                         ForEach(group.actions, id: \.self) { action in
-                            Button(action.title) { rule.placement = .action(action) }
+                            Text(action.title).tag(PlacementChoice.action(action))
                         }
                     }
                 }
-                Button(LayoutAction.maximize.title) { rule.placement = .action(.maximize) }
+                Divider()
+                Text(LayoutAction.maximize.title).tag(PlacementChoice.action(.maximize))
                 if !settings.customLayouts.isEmpty {
                     Section(L10n.text("group.custom")) {
                         ForEach(settings.customLayouts) { layout in
-                            Button(layout.name) { rule.placement = .customLayout(layout.id) }
+                            Text(layout.name).tag(PlacementChoice.customLayout(layout.id))
                         }
                     }
                 }
+                if case .region = rule.placement {
+                    Text(placementTitle).tag(PlacementChoice.region)
+                }
+                if case let .customLayout(id) = rule.placement, !settings.customLayouts.contains(where: { $0.id == id }) {
+                    Text(placementTitle).tag(PlacementChoice.customLayout(id))
+                }
             }
-            .frame(width: 150)
+            .labelsHidden()
+            .fixedSize()
 
-            Button(action: onDelete) { Image(systemName: "trash") }
-                .buttonStyle(.borderless)
+            Button(action: onDelete) {
+                Image(systemName: "minus.circle.fill")
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.borderless)
+            .help(L10n.text("settings.workspaces.remove"))
         }
+    }
+
+    private var choice: Binding<PlacementChoice> {
+        Binding(
+            get: {
+                switch rule.placement {
+                case let .action(action): return .action(action)
+                case let .customLayout(id): return .customLayout(id)
+                case .region: return .region
+                }
+            },
+            set: { newValue in
+                switch newValue {
+                case let .action(action): rule.placement = .action(action)
+                case let .customLayout(id): rule.placement = .customLayout(id)
+                case .region: break
+                }
+            })
     }
 
     /// 现在接着的显示器，加上规则里记的那块（没接时也显示出来，免得选项里找不到）。

@@ -63,7 +63,7 @@ Need something the 29 layouts don't cover? Drag across a 12×6 grid or type perc
 
 ## App workspaces: your desk in one keystroke
 
-Arrange the apps you use together, click “Save Current Arrangement”, and bring it back later with one shortcut. For example, “Coding”: VS Code on the left two-thirds of the main display, Chrome on the right third, Slack on the other display. Apps that aren't running are opened first; if a recorded display isn't connected, the window goes to the main display.
+Arrange the apps you use together, click + › “New from Current Windows” under the workspace list in Settings, and bring it back later with one shortcut. For example, “Coding”: VS Code on the left two-thirds of the main display, Chrome on the right third, Slack on the other display. Apps that aren't running are opened first; if a recorded display isn't connected, the window goes to the main display.
 
 <p align="center"><img src="docs/images/settings-workspaces-en.png" alt="App workspaces settings" width="720"></p>
 

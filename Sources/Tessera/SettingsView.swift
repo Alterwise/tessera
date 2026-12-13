@@ -3,48 +3,73 @@ import SwiftUI
 import TesseraCore
 import UniformTypeIdentifiers
 
-/// 设置窗口：通用、快捷键、排除的 App、关于。
-/// 设置窗口的各页。
+/// 设置窗口的各页。窗口顶上的工具栏里一页一个图标，跟系统自带 App 的设置窗口一样。
 enum SettingsTab: String, CaseIterable {
-    case general, drag, shortcuts, custom, workspaces, excluded, about
+    case general, drag, shortcuts, custom, workspaces, excluded
+
+    var title: String { L10n.text("settings.tab.\(rawValue)") }
+
+    var symbol: String {
+        switch self {
+        case .general: return "gearshape"
+        case .drag: return "cursorarrow.motionlines"
+        case .shortcuts: return "keyboard"
+        case .custom: return "rectangle.split.3x3"
+        case .workspaces: return "rectangle.3.group"
+        case .excluded: return "nosign"
+        }
+    }
+
+    /// 这一页的内容大小（不含工具栏）。切换页面时窗口跟着变高变矮。
+    var contentSize: NSSize {
+        switch self {
+        case .general: return NSSize(width: 680, height: 410)
+        case .drag: return NSSize(width: 680, height: 560)
+        case .shortcuts: return NSSize(width: 680, height: 600)
+        case .custom: return NSSize(width: 680, height: 520)
+        case .workspaces: return NSSize(width: 680, height: 520)
+        case .excluded: return NSSize(width: 680, height: 420)
+        }
+    }
 }
 
-struct SettingsView: View {
+/// 各页共用的东西。
+struct SettingsContext {
     let settings: AppSettings
     let permission: AccessibilityPermission
     let workspaceRunner: WorkspaceRunner
     let onRecordingChanged: (Bool) -> Void
-    @State var selection: SettingsTab = .general
-    /// 窗口高度；截图时可以加高，把一页的内容拍全。
-    var height: CGFloat = 560
+}
+
+/// 一页设置的内容。
+struct SettingsPane: View {
+    let tab: SettingsTab
+    let context: SettingsContext
 
     var body: some View {
-        TabView(selection: $selection) {
-            GeneralSettings(settings: settings, permission: permission)
-                .tabItem { Label(L10n.text("settings.tab.general"), systemImage: "gearshape") }
-                .tag(SettingsTab.general)
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    @ViewBuilder private var content: some View {
+        let settings = context.settings
+        switch tab {
+        case .general:
+            GeneralSettings(settings: settings, permission: context.permission)
+        case .drag:
             DragSettings(settings: settings)
-                .tabItem { Label(L10n.text("settings.tab.drag"), systemImage: "hand.draw") }
-                .tag(SettingsTab.drag)
-            ShortcutSettings(settings: settings, onRecordingChanged: onRecordingChanged)
-                .tabItem { Label(L10n.text("settings.tab.shortcuts"), systemImage: "keyboard") }
-                .tag(SettingsTab.shortcuts)
-            CustomLayoutsSettings(settings: settings, onRecordingChanged: onRecordingChanged, initialSelection: settings.customLayouts.first?.id)
-                .tabItem { Label(L10n.text("settings.tab.custom"), systemImage: "square.grid.3x2") }
-                .tag(SettingsTab.custom)
-            WorkspacesSettings(settings: settings, runner: workspaceRunner, onRecordingChanged: onRecordingChanged, initialSelection: settings.workspaces.first?.id)
-                .tabItem { Label(L10n.text("settings.tab.workspaces"), systemImage: "rectangle.3.group") }
-                .tag(SettingsTab.workspaces)
+        case .shortcuts:
+            ShortcutSettings(settings: settings, onRecordingChanged: context.onRecordingChanged)
+        case .custom:
+            CustomLayoutsSettings(settings: settings, onRecordingChanged: context.onRecordingChanged,
+                                  initialSelection: settings.customLayouts.first?.id)
+        case .workspaces:
+            WorkspacesSettings(settings: settings, runner: context.workspaceRunner,
+                               onRecordingChanged: context.onRecordingChanged,
+                               initialSelection: settings.workspaces.first?.id)
+        case .excluded:
             ExcludedAppsSettings(settings: settings)
-                .tabItem { Label(L10n.text("settings.tab.excluded"), systemImage: "nosign") }
-                .tag(SettingsTab.excluded)
-            AboutSettings()
-                .tabItem { Label(L10n.text("settings.tab.about"), systemImage: "info.circle") }
-                .tag(SettingsTab.about)
         }
-        .frame(width: 720, height: height)
-        // 切换界面语言后整个设置界面重建，文案马上换过来。
-        .id(settings.language)
     }
 }
 
@@ -59,53 +84,35 @@ private struct GeneralSettings: View {
     var body: some View {
         Form {
             Section {
-                HStack {
+                LabeledContent {
                     if permission.isTrusted {
-                        Label(L10n.text("settings.general.permissionGranted"), systemImage: "checkmark.circle.fill")
-                            .foregroundStyle(.green)
+                        StatusBadge(text: L10n.text("settings.general.permissionOn"), color: .green)
                     } else {
-                        Label(L10n.text("settings.general.permissionMissing"), systemImage: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.orange)
-                        Spacer()
                         Button(L10n.text("onboarding.openSettings")) {
                             permission.requestPrompt()
                             permission.openSystemSettings()
                         }
                     }
+                } label: {
+                    SettingLabel(title: L10n.text("settings.general.permission"),
+                                 detail: L10n.text(permission.isTrusted ? "settings.general.permissionGranted"
+                                                                         : "settings.general.permissionMissing"))
                 }
-            } header: {
-                Text(L10n.text("settings.general.permission"))
+            }
+
+            Section(L10n.text("settings.general.windowsSection")) {
+                Toggle(isOn: $settings.edgeSwitchEnabled) {
+                    SettingLabel(title: L10n.text("settings.general.edgeSwitch"),
+                                 detail: L10n.text("settings.general.edgeSwitchHint"))
+                }
+                LabeledContent {
+                    ValueSlider(value: $settings.gap, range: 0...40) { L10n.format("settings.points", Int($0)) }
+                } label: {
+                    SettingLabel(title: L10n.text("settings.general.gap"), detail: L10n.text("settings.general.gapHint"))
+                }
             }
 
             Section {
-                Toggle(L10n.text("settings.general.edgeSwitch"), isOn: $settings.edgeSwitchEnabled)
-                Text(L10n.text("settings.general.edgeSwitchHint"))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            } header: {
-                Text(L10n.text("settings.general.shortcutsSection"))
-            }
-
-            Section {
-                LabeledContent(L10n.text("settings.general.gap")) {
-                    HStack {
-                        Slider(value: $settings.gap, in: 0...40, step: 1)
-                        Text(L10n.format("settings.points", Int(settings.gap)))
-                            .monospacedDigit()
-                            .frame(width: 48, alignment: .trailing)
-                    }
-                }
-            } header: {
-                Text(L10n.text("settings.general.layoutSection"))
-            }
-
-            Section {
-                Picker(L10n.text("settings.general.language"), selection: $settings.language) {
-                    Text(L10n.text("settings.general.language.system")).tag(AppLanguage.system)
-                    Text("中文").tag(AppLanguage.chinese)
-                    Text("English").tag(AppLanguage.english)
-                }
                 Toggle(L10n.text("settings.general.launchAtLogin"), isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, newValue in
                         // 失败后把开关拨回去也会触发这里，状态已经一致就不再调系统接口，免得盖掉真正的错误。
@@ -119,23 +126,27 @@ private struct GeneralSettings: View {
                         }
                     }
                 if let loginError {
-                    Text(loginError).font(.callout).foregroundStyle(.orange)
+                    Label(loginError, systemImage: "exclamationmark.triangle.fill")
+                        .font(.callout)
+                        .foregroundStyle(.orange)
                 }
-            } header: {
-                Text(L10n.text("settings.general.startup"))
+                Picker(L10n.text("settings.general.language"), selection: $settings.language) {
+                    Text(L10n.text("settings.general.language.system")).tag(AppLanguage.system)
+                    Divider()
+                    Text("中文").tag(AppLanguage.chinese)
+                    Text("English").tag(AppLanguage.english)
+                }
             }
 
             Section {
-                HStack {
-                    Button(L10n.text("settings.backup.export")) { SettingsBackup.export(settings) }
-                    Button(L10n.text("settings.backup.import")) { SettingsBackup.importInto(settings) }
+                LabeledContent {
+                    HStack(spacing: 8) {
+                        Button(L10n.text("settings.backup.import")) { SettingsBackup.importInto(settings) }
+                        Button(L10n.text("settings.backup.export")) { SettingsBackup.export(settings) }
+                    }
+                } label: {
+                    SettingLabel(title: L10n.text("settings.backup.title"), detail: L10n.text("settings.backup.hint"))
                 }
-                Text(L10n.text("settings.backup.hint"))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            } header: {
-                Text(L10n.text("settings.backup.section"))
             }
         }
         .formStyle(.grouped)
@@ -150,32 +161,36 @@ private struct DragSettings: View {
     var body: some View {
         Form {
             Section {
-                Toggle(L10n.text("settings.general.dragSnapping"), isOn: $settings.dragSnappingEnabled)
-                Toggle(L10n.text("settings.general.restoreSize"), isOn: $settings.restoreSizeOnDragOut)
-                    .disabled(!settings.dragSnappingEnabled)
-                Picker(L10n.text("settings.drag.modifier"), selection: $settings.dragModifier) {
+                Toggle(isOn: $settings.dragSnappingEnabled) {
+                    SettingLabel(title: L10n.text("settings.general.dragSnapping"),
+                                 detail: L10n.text("settings.general.dragSnappingHint"))
+                }
+                Picker(selection: $settings.dragModifier) {
                     Text(L10n.text("settings.drag.modifier.none")).tag(DragModifier.none)
+                    Divider()
                     Text("⌥ Option").tag(DragModifier.option)
                     Text("⌃ Control").tag(DragModifier.control)
                     Text("⌘ Command").tag(DragModifier.command)
+                } label: {
+                    SettingLabel(title: L10n.text("settings.drag.modifier"), detail: L10n.text("settings.drag.modifierHint"))
                 }
                 .disabled(!settings.dragSnappingEnabled)
-                Text(L10n.text("settings.general.dragHint"))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            } header: {
-                Text(L10n.text("settings.general.dragSection"))
+                Toggle(isOn: $settings.restoreSizeOnDragOut) {
+                    SettingLabel(title: L10n.text("settings.general.restoreSize"),
+                                 detail: L10n.text("settings.general.restoreSizeHint"))
+                }
+                .disabled(!settings.dragSnappingEnabled)
+            } footer: {
+                SettingFooter(text: L10n.text("settings.general.dragHint"))
             }
 
-            Section {
-                LabeledContent(L10n.text("settings.drag.edgeThickness")) {
-                    HStack {
-                        Slider(value: $settings.dragEdgeThickness, in: 4...24, step: 1)
-                        Text(L10n.format("settings.points", Int(settings.dragEdgeThickness)))
-                            .monospacedDigit()
-                            .frame(width: 48, alignment: .trailing)
-                    }
+            Section(L10n.text("settings.drag.lookSection")) {
+                PreviewSwatch(colorHex: settings.previewColorHex, opacity: settings.previewOpacity)
+                LabeledContent {
+                    ValueSlider(value: $settings.dragEdgeThickness, range: 4...24) { L10n.format("settings.points", Int($0)) }
+                } label: {
+                    SettingLabel(title: L10n.text("settings.drag.edgeThickness"),
+                                 detail: L10n.text("settings.drag.edgeThicknessHint"))
                 }
                 Toggle(L10n.text("settings.drag.followAccent"), isOn: Binding(
                     get: { settings.previewColorHex == nil },
@@ -186,33 +201,49 @@ private struct DragSettings: View {
                         set: { settings.previewColorHex = NSColor($0).hexString }), supportsOpacity: false)
                 }
                 LabeledContent(L10n.text("settings.drag.opacity")) {
-                    HStack {
-                        Slider(value: $settings.previewOpacity, in: 0.1...0.6, step: 0.02)
-                        Text("\(Int((settings.previewOpacity * 100).rounded()))%")
-                            .monospacedDigit()
-                            .frame(width: 48, alignment: .trailing)
-                    }
+                    ValueSlider(value: $settings.previewOpacity, range: 0.1...0.6, step: 0.02) { "\(Int(($0 * 100).rounded()))%" }
                 }
-                PreviewSwatch(colorHex: settings.previewColorHex, opacity: settings.previewOpacity)
-            } header: {
-                Text(L10n.text("settings.drag.lookSection"))
             }
         }
         .formStyle(.grouped)
     }
 }
 
-/// 设置里看预览框长什么样。
+/// 设置里看预览框长什么样：一块缩小的桌面，左半边是贴靠预览。
 private struct PreviewSwatch: View {
     let colorHex: String?
     let opacity: Double
 
     var body: some View {
         let color = Color(nsColor: colorHex.flatMap(NSColor.init(hex:)) ?? .controlAccentColor)
-        RoundedRectangle(cornerRadius: 10)
-            .fill(color.opacity(opacity))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(color.opacity(0.85), lineWidth: 2))
-            .frame(height: 44)
+        HStack {
+            Spacer()
+            ZStack(alignment: .topLeading) {
+                LinearGradient(colors: [Color(red: 0.36, green: 0.55, blue: 0.85), Color(red: 0.62, green: 0.45, blue: 0.80),
+                                        Color(red: 0.95, green: 0.62, blue: 0.55)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                // 菜单栏
+                Rectangle().fill(.white.opacity(0.35)).frame(height: 7)
+                // 被拖着的窗口
+                RoundedRectangle(cornerRadius: 5)
+                    .fill(Color(nsColor: .windowBackgroundColor))
+                    .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
+                    .frame(width: 92, height: 62)
+                    .offset(x: 98, y: 34)
+                // 贴靠预览
+                RoundedRectangle(cornerRadius: 7)
+                    .fill(.ultraThinMaterial)
+                    .overlay(RoundedRectangle(cornerRadius: 7).fill(color.opacity(opacity)))
+                    .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(.white.opacity(0.55), lineWidth: 1))
+                    .frame(width: 104, height: 101)
+                    .offset(x: 6, y: 13)
+            }
+            .frame(width: 220, height: 120)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.black.opacity(0.12)))
+            Spacer()
+        }
+        .padding(.vertical, 4)
     }
 }
 
@@ -229,13 +260,15 @@ private struct ShortcutSettings: View {
                 ForEach(ActionGroup.allCases) { group in
                     Section(group.title) {
                         ForEach(group.actions, id: \.self) { action in
-                            LabeledContent(action.title) {
+                            LabeledContent {
                                 ShortcutRecorder(
                                     combo: settings.shortcuts[action],
                                     onRecordingChanged: onRecordingChanged,
                                     onRecord: { combo in record(combo, for: action) },
                                     onClear: { settings.shortcuts.clear(action); message = nil }
                                 )
+                            } label: {
+                                Label { Text(action.title) } icon: { LayoutGlyphView(action) }
                             }
                         }
                     }
@@ -243,6 +276,7 @@ private struct ShortcutSettings: View {
             }
             .formStyle(.grouped)
 
+            Divider()
             HStack {
                 if let message {
                     Label(message, systemImage: "exclamationmark.triangle.fill")
@@ -255,7 +289,8 @@ private struct ShortcutSettings: View {
                     message = nil
                 }
             }
-            .padding(12)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
         }
     }
 
@@ -279,29 +314,29 @@ private struct ExcludedAppsSettings: View {
     @State private var selection: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             Text(L10n.text("settings.excluded.explain"))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            List(selection: $selection) {
-                ForEach(settings.excludedBundleIDs, id: \.self) { bundleID in
-                    AppRow(bundleID: bundleID).tag(bundleID)
+            ListBox(canRemove: selection != nil, onRemove: {
+                if let selection { settings.excludedBundleIDs.removeAll { $0 == selection } }
+                selection = nil
+            }) {
+                ListAddButton(action: addApp)
+            } content: {
+                List(selection: $selection) {
+                    ForEach(settings.excludedBundleIDs, id: \.self) { bundleID in
+                        AppRow(bundleID: bundleID).tag(bundleID)
+                    }
                 }
-            }
-            .overlay {
-                if settings.excludedBundleIDs.isEmpty {
-                    Text(L10n.text("settings.excluded.empty")).foregroundStyle(.secondary)
+                .listStyle(.inset)
+                .scrollContentBackground(.hidden)
+                .overlay {
+                    if settings.excludedBundleIDs.isEmpty {
+                        EmptyListHint(text: L10n.text("settings.excluded.empty"))
+                    }
                 }
-            }
-
-            HStack(spacing: 6) {
-                Button { addApp() } label: { Image(systemName: "plus") }
-                Button {
-                    if let selection { settings.excludedBundleIDs.removeAll { $0 == selection } }
-                    selection = nil
-                } label: { Image(systemName: "minus") }
-                .disabled(selection == nil)
             }
         }
         .padding(20)
@@ -325,42 +360,13 @@ private struct AppRow: View {
 
     var body: some View {
         let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)
-        HStack(spacing: 8) {
-            Image(nsImage: url.map { NSWorkspace.shared.icon(forFile: $0.path) } ?? NSImage())
-                .resizable()
-                .frame(width: 20, height: 20)
+        HStack(spacing: 10) {
+            AppIcon(bundleID: bundleID, size: 24)
             VStack(alignment: .leading, spacing: 1) {
                 Text(url.map { FileManager.default.displayName(atPath: $0.path) } ?? bundleID)
-                Text(bundleID).font(.caption).foregroundStyle(.secondary)
+                Text(bundleID).font(.subheadline).foregroundStyle(.secondary)
             }
         }
-    }
-}
-
-// MARK: - 关于
-
-private struct AboutSettings: View {
-    var body: some View {
-        VStack(spacing: 10) {
-            Image(nsImage: NSApp.applicationIconImage ?? NSImage())
-                .resizable()
-                .frame(width: 96, height: 96)
-            Text("Tessera").font(.title.weight(.semibold))
-            Text(L10n.format("settings.about.version", AppInfo.version))
-                .foregroundStyle(.secondary)
-            Text(L10n.text("onboarding.subtitle"))
-                .multilineTextAlignment(.center)
-                .padding(.top, 4)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(20)
-    }
-}
-
-enum AppInfo {
-    static var version: String {
-        let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
-        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0"
-        return "\(short) (\(build))"
+        .padding(.vertical, 2)
     }
 }

@@ -15,23 +15,31 @@ struct ShortcutRecorder: View {
     @State private var monitor: Any?
 
     var body: some View {
-        HStack(spacing: 4) {
-            Button(action: toggle) {
-                Text(label)
-                    .font(.system(.body, design: .rounded))
-                    .foregroundStyle(isRecording ? Color.accentColor : (combo == nil ? .secondary : .primary))
-                    .frame(minWidth: 110)
+        Button(action: toggle) {
+            Text(label)
+                .foregroundStyle(isRecording ? Color.accentColor : (combo == nil ? .secondary : .primary))
+                .lineLimit(1)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 22)
+                .frame(width: 150, height: 22)
+                .background(RoundedRectangle(cornerRadius: 6).fill(Color(nsColor: .controlBackgroundColor)))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 6)
+                        .strokeBorder(isRecording ? Color.accentColor : Color(nsColor: .separatorColor),
+                                      lineWidth: isRecording ? 2 : 1))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .overlay(alignment: .trailing) {
+            if combo != nil && !isRecording {
+                Button(action: onClear) {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.tertiary)
+                }
+                .buttonStyle(.plain)
+                .padding(.trailing, 5)
+                .help(L10n.text("settings.shortcuts.clear"))
             }
-            .buttonStyle(.bordered)
-
-            Button(action: onClear) {
-                Image(systemName: "xmark.circle.fill")
-                    .foregroundStyle(.secondary)
-            }
-            .buttonStyle(.plain)
-            .opacity(combo == nil ? 0 : 1)
-            .disabled(combo == nil)
-            .help(L10n.text("settings.shortcuts.clear"))
         }
         .onDisappear(perform: stopRecording)
     }

@@ -16,8 +16,13 @@ final class OnboardingWindowController {
             let host = NSHostingView(rootView: OnboardingContainer(permission: permission, onDone: { [weak self] in
                 self?.window?.close()
             }))
-            let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
+            let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable, .fullSizeContentView],
+                                  backing: .buffered, defer: false)
             window.title = L10n.text("onboarding.windowTitle")
+            // 跟系统的欢迎页一样：不显示标题栏，内容铺满，按住背景也能拖动窗口。
+            window.titleVisibility = .hidden
+            window.titlebarAppearsTransparent = true
+            window.isMovableByWindowBackground = true
             window.contentView = host
             window.isReleasedWhenClosed = false
             window.setContentSize(host.fittingSize)

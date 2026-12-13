@@ -16,40 +16,34 @@ struct CustomLayoutsSettings: View {
     }
 
     var body: some View {
-        HStack(spacing: 0) {
-            VStack(spacing: 0) {
+        HStack(alignment: .top, spacing: 0) {
+            ListBox(canRemove: selection != nil, onRemove: removeSelected) {
+                ListAddButton(action: addLayout)
+            } content: {
                 List(selection: $selection) {
                     ForEach(settings.customLayouts) { layout in
-                        Text(layout.name).tag(layout.id)
+                        Label { Text(layout.name).lineLimit(1) } icon: { LayoutGlyphView(layout.region) }
+                            .padding(.vertical, 2)
+                            .tag(layout.id)
                     }
                 }
+                .listStyle(.inset)
+                .scrollContentBackground(.hidden)
                 .overlay {
                     if settings.customLayouts.isEmpty {
-                        Text(L10n.text("settings.custom.empty"))
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                            .padding()
+                        EmptyListHint(text: L10n.text("settings.custom.empty"))
                     }
                 }
-                HStack(spacing: 6) {
-                    Button { addLayout() } label: { Image(systemName: "plus") }
-                    Button { removeSelected() } label: { Image(systemName: "minus") }
-                        .disabled(selection == nil)
-                    Spacer()
-                }
-                .padding(8)
             }
-            .frame(width: 190)
-
-            Divider()
+            .frame(width: 200)
+            .padding([.leading, .vertical], 20)
 
             if let index = settings.customLayouts.firstIndex(where: { $0.id == selection }) {
                 LayoutEditor(layout: $settings.customLayouts[index], settings: settings,
                              onRecordingChanged: onRecordingChanged, message: $message)
                     .id(settings.customLayouts[index].id)
             } else {
-                Text(L10n.text("settings.custom.pick"))
-                    .foregroundStyle(.secondary)
+                EmptyListHint(text: L10n.text("settings.custom.pick"))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
@@ -76,25 +70,8 @@ private struct LayoutEditor: View {
 
     var body: some View {
         Form {
-            TextField(L10n.text("settings.custom.name"), text: $layout.name)
-
             Section {
-                GridPicker(region: $layout.region)
-                    .frame(height: 170)
-                Text(L10n.text("settings.custom.gridHint"))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                HStack {
-                    PercentField(title: L10n.text("settings.custom.left"), value: regionBinding(\.x))
-                    PercentField(title: L10n.text("settings.custom.top"), value: regionBinding(\.y))
-                    PercentField(title: L10n.text("settings.custom.width"), value: regionBinding(\.width))
-                    PercentField(title: L10n.text("settings.custom.height"), value: regionBinding(\.height))
-                }
-            } header: {
-                Text(L10n.text("settings.custom.region"))
-            }
-
-            Section {
+                TextField(L10n.text("settings.custom.name"), text: $layout.name)
                 LabeledContent(L10n.text("settings.custom.shortcut")) {
                     ShortcutRecorder(
                         combo: layout.shortcut,
@@ -107,6 +84,28 @@ private struct LayoutEditor: View {
                         .foregroundStyle(.orange)
                         .font(.callout)
                 }
+            }
+
+            Section {
+                GridPicker(region: $layout.region)
+                    .frame(height: 150)
+                    .padding(.vertical, 4)
+                LabeledContent(L10n.text("settings.custom.position")) {
+                    HStack(spacing: 12) {
+                        PercentField(title: L10n.text("settings.custom.left"), value: regionBinding(\.x))
+                        PercentField(title: L10n.text("settings.custom.top"), value: regionBinding(\.y))
+                    }
+                }
+                LabeledContent(L10n.text("settings.custom.size")) {
+                    HStack(spacing: 12) {
+                        PercentField(title: L10n.text("settings.custom.width"), value: regionBinding(\.width))
+                        PercentField(title: L10n.text("settings.custom.height"), value: regionBinding(\.height))
+                    }
+                }
+            } header: {
+                Text(L10n.text("settings.custom.region"))
+            } footer: {
+                SettingFooter(text: L10n.text("settings.custom.gridHint"))
             }
         }
         .formStyle(.grouped)
@@ -138,14 +137,14 @@ private struct PercentField: View {
     @Binding var value: Double
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
-            HStack(spacing: 2) {
-                TextField("", value: $value, format: .number.precision(.fractionLength(0...1)))
-                    .textFieldStyle(.roundedBorder)
-                    .frame(width: 64)
-                Text("%").foregroundStyle(.secondary)
-            }
+        HStack(spacing: 4) {
+            Text(title).foregroundStyle(.secondary)
+            TextField("", value: $value, format: .number.precision(.fractionLength(0...1)))
+                .textFieldStyle(.roundedBorder)
+                .multilineTextAlignment(.trailing)
+                .labelsHidden()
+                .frame(width: 54)
+            Text("%").foregroundStyle(.secondary)
         }
     }
 }
@@ -162,8 +161,9 @@ struct GridPicker: View {
             let selected = CGRect(x: region.x * size.width, y: region.y * size.height,
                                   width: region.width * size.width, height: region.height * size.height)
             ZStack(alignment: .topLeading) {
-                RoundedRectangle(cornerRadius: 6)
+                RoundedRectangle(cornerRadius: 8)
                     .fill(Color(nsColor: .controlBackgroundColor))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(nsColor: .separatorColor)))
                 Path { path in
                     for column in 1..<GridSelection.columns {
                         let x = CGFloat(column) * cellWidth
@@ -176,13 +176,14 @@ struct GridPicker: View {
                         path.addLine(to: CGPoint(x: size.width, y: y))
                     }
                 }
-                .stroke(Color.secondary.opacity(0.3), lineWidth: 1)
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(Color.accentColor.opacity(0.35))
+                .stroke(Color(nsColor: .separatorColor).opacity(0.6), lineWidth: 0.5)
+                RoundedRectangle(cornerRadius: 5)
+                    .fill(Color.accentColor.opacity(0.25))
                     .overlay(
-                        RoundedRectangle(cornerRadius: 4)
-                            .stroke(Color.accentColor,
-                                    style: StrokeStyle(lineWidth: 2, dash: region.gridSelection == nil ? [5, 3] : [])))
+                        RoundedRectangle(cornerRadius: 5)
+                            .strokeBorder(Color.accentColor,
+                                          style: StrokeStyle(lineWidth: 1.5, dash: region.gridSelection == nil ? [5, 3] : [])))
+                    .padding(2)
                     .frame(width: selected.width, height: selected.height)
                     .offset(x: selected.minX, y: selected.minY)
             }

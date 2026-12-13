@@ -63,7 +63,7 @@ Tessera 是一个住在菜单栏里的 macOS 窗口管理工具。按一下快�
 
 ## App 组合：一键摆好工作台
 
-把常用的几个 App 摆好，点「保存当前排布」，下次一个快捷键就能还原：比如「写代码」，主屏左三分之二放 VS Code，右三分之一放 Chrome，副屏放 Slack。没开的 App 会自动打开再摆好；记下的显示器没接时，窗口放到主屏。
+把常用的几个 App 摆好，点设置里 App 组合列表下面的「+」›「用当前窗口新建」，下次一个快捷键就能还原：比如「写代码」，主屏左三分之二放 VS Code，右三分之一放 Chrome，副屏放 Slack。没开的 App 会自动打开再摆好；记下的显示器没接时，窗口放到主屏。
 
 <p align="center"><img src="docs/images/settings-workspaces-zh.png" alt="App 组合设置页" width="720"></p>
 
