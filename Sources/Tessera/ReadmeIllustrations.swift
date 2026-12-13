@@ -81,7 +81,7 @@ enum ReadmeIllustrations {
             [.firstFourth, .secondFourth, .thirdFourth, .fourthFourth],
             [.topLeftSixth, .topCenterSixth, .topRightSixth, .bottomLeftSixth, .bottomCenterSixth, .bottomRightSixth],
         ]
-        let cell = CGSize(width: 208, height: 176)
+        let cell = CGSize(width: 208, height: 200)
         let thumb = CGSize(width: 184, height: 115)
         let size = CGSize(width: cell.width * 6, height: cell.height * CGFloat(rows.count))
         return drawing(size) { _ in
@@ -95,11 +95,12 @@ enum ReadmeIllustrations {
                     if let frame = frame(action, in: screen, engine: engine) {
                         window(frame, kind: .plain, scale: 0.32, theme: theme)
                     }
-                    text(action.title, at: CGPoint(x: origin.x + 2, y: rect.maxY + 10), size: 15, weight: .medium,
-                         color: theme.text, width: thumb.width)
+                    // GitHub 上这张图会缩到大约三分之二，字要画大一点才看得清。
+                    text(action.title, at: CGPoint(x: origin.x + 2, y: rect.maxY + 10), size: 21, weight: .medium,
+                         color: theme.text, width: thumb.width + 20)
                     if let combo = ShortcutMap.defaults[action] {
-                        text(KeyComboFormatter.string(for: combo), at: CGPoint(x: origin.x + 2, y: rect.maxY + 31),
-                             size: 14, color: theme.secondary)
+                        text(KeyComboFormatter.string(for: combo), at: CGPoint(x: origin.x + 2, y: rect.maxY + 42),
+                             size: 19, color: theme.secondary)
                     }
                 }
             }
