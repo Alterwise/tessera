@@ -5,7 +5,11 @@
 Tessera is a small macOS menu bar app that snaps windows into halves, quarters, thirds, two-thirds, four columns, sixths and more, with the keyboard or by dragging. It works well on ultrawide screens and with several displays.
 
 - 29 actions, each with a default shortcut you can change or clear
+- Several displays: press the same shortcut again on an edge-snapped window to push it to the next display
 - Drag a window to a screen edge or corner to snap it, with a translucent preview; hold ⇧ while dragging for sixths and columns
+- Custom layouts: pick an area on a 12×6 grid or type percentages, then name it and give it a shortcut
+- App workspaces: put several apps on given displays and spots in one go, opening apps that aren't running
+- Adjustable window gaps and drag behavior; export and import your settings
 - Pick a layout from the menu bar; exclude apps; open at login; English and Chinese, following the system language
 - Uses only Apple frameworks: no third-party code, no network access, no data collection
 
@@ -65,6 +69,8 @@ Tessera needs permission to control your Mac to move and resize other apps' wind
 
 Shortcuts act on the front window. On a display in portrait orientation, thirds, two-thirds, columns and sixths are sliced into rows instead.
 
+**Pushing to the next display**: when a window already fills a layout at a screen edge, pressing the same shortcut again moves it to the neighboring display in that direction, mirrored. For example, Left Half again (⌃⌥←) moves it to the right half of the display on the left; Right Third again (⌃⌥G) moves it to the left third of the display on the right. Displays stacked vertically work the same way (Top Half again, ⌃⌥↑). Corner layouts look left or right first, then up or down. On the outermost display nothing happens. You can turn this off in Settings.
+
 To change a shortcut: menu bar icon › Settings… › Shortcuts. Click a field and press the new combination; Esc cancels; Delete or the × next to the field clears it. A shortcut must include ⌃, ⌥ or ⌘. If another action already uses it, Tessera tells you which and doesn't assign it.
 
 ### Dragging
@@ -84,13 +90,37 @@ Drag a window by its title bar to:
 
 Move away from these areas and the preview disappears; releasing then leaves the window where it is. When you drag a snapped window away, it goes back to its earlier size (you can turn this off in Settings).
 
+### Custom layouts
+
+Settings… › Custom Layouts › +: drag across the 12×6 grid to pick an area, or type the left, top, width and height as percentages (of the screen area left after the menu bar and Dock). Give it a name and a shortcut, and it shows up under Custom Layouts in the menu bar.
+
+### App workspaces
+
+Put several apps on given displays and spots in one go. For example, “Coding”: VS Code on the left two-thirds of the main display, Chrome on the right third, Slack on the other display.
+
+- Arrange your windows, then click “Save Current Arrangement” in Settings… › App Workspaces. Tessera records which display and spot the front window of each open app is in.
+- You can also edit each rule: pick the app, the display and the spot (one of the 29 layouts or a custom layout).
+- Apply a workspace from App Workspaces in the menu bar, or with its shortcut. Apps that aren't running are opened first (Tessera waits up to 15 seconds for a window). Only each app's front window is moved. If a recorded display isn't connected, the window goes to the main display.
+
 ### Settings
 
 Menu bar icon › Settings…:
 
-- **General**: permission status, drag snapping, restoring the size when dragging out, open at login
+- **General**: permission status, pushing to the next display, window gap, open at login, export / import settings
+- **Dragging**: drag snapping, restoring the size when dragging out, a key to hold for snapping, edge sensitivity, preview color and opacity
 - **Shortcuts**: change, clear, restore defaults
+- **Custom Layouts**, **App Workspaces**: see above
 - **Excluded Apps**: while one of these apps is in front, Tessera leaves your shortcuts to it, and dragging its windows doesn't snap them (useful for games and remote desktop apps)
+
+### Automation
+
+Open these links with `open -g` (`-g` keeps Tessera in the background) to drive Tessera from scripts, Raycast or Alfred:
+
+```bash
+open -g "tessera://perform?action=leftHalf"      # the 29 actions; names are in Sources/TesseraCore/LayoutAction.swift
+open -g "tessera://perform?layout=Center%20Half" # a custom layout, by name
+open -g "tessera://perform?workspace=Coding"     # an app workspace, by name
+```
 
 ## Notes
 
