@@ -17,8 +17,11 @@ public struct ShortcutMap: Codable, Equatable, Sendable {
 
     /// 出厂默认的快捷键。
     public static var defaults: ShortcutMap {
-        // TODO(tdd): 待实现
-        ShortcutMap(bindings: [:])
+        let ctrlOpt: KeyModifiers = [.control, .option]
+        return ShortcutMap(bindings: [
+            .leftHalf: KeyCombo(keyCode: VirtualKey.leftArrow, modifiers: ctrlOpt),
+            .rightHalf: KeyCombo(keyCode: VirtualKey.rightArrow, modifiers: ctrlOpt),
+        ])
     }
 
     public subscript(action: LayoutAction) -> KeyCombo? { bindings[action] }

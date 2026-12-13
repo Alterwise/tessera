@@ -7,7 +7,10 @@ public final class WindowEngine {
 
     /// 对窗口执行动作。targetDisplay 为 nil 时用窗口当前所在的屏（面积占得多的那块）。
     public func perform(_ action: LayoutAction, on window: WindowHandle, displays: [Display], targetDisplay: Display? = nil) {
-        // TODO(tdd): 待实现
+        guard let display = targetDisplay ?? displays.first, let cell = action.gridCell else { return }
+        let space = CoordinateSpace(displays: displays)
+        let visible = space.axRect(fromCocoa: display.visibleFrame)
+        window.setFrame(cell.rect(in: visible))
     }
 
     /// 某个布局动作在某块屏上的目标框（辅助功能坐标），给拖拽预览用。居中、还原、换屏没有固定目标，返回 nil。
