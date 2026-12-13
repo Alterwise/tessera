@@ -1,6 +1,6 @@
 import Testing
-@testable import TesseraCore
+import TesseraCore
 
-@Test func coreModuleIsNamed() {
-    #expect(TesseraCore.name == "Tessera")
+@Test func thereAreTwentyNineActions() {
+    #expect(LayoutAction.allCases.count == 29)
 }
