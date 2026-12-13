@@ -1,8 +1,11 @@
 #!/bin/bash
 # 编译 Tessera 并拼成 build/Tessera.app，然后用临时签名（ad-hoc）签名。
 #
-# 临时签名每次构建都不一样，macOS 会把新构建当成另一个 App：装上新版后要到
-# 系统设置的「隐私与安全 → 设备控制和数据访问」（macOS 27 以前叫「辅助功能」）把旧的 Tessera 删掉，再重新加上。
+# 临时签名的「签名指纹」每次构建都不一样。默认情况下 macOS 记授权时认的就是这个指纹，
+# 每装一个新版都得重新授权。所以这里给签名写上固定的「指定要求」（designated requirement）：
+# 只认 Bundle ID。macOS 记下的授权条件就变成「Bundle ID 是 io.github.maxiaoyancn.tessera」，
+# 以后的版本都满足，更新后授权保留。
+# 代价：别的程序如果也自称这个 Bundle ID，也满足这个条件。
 #
 # 环境变量 TESSERA_UNIVERSAL=1 时编通用二进制（Apple 芯片 + Intel），发版用；不设就只编本机芯片。
 # 需要完整的 Xcode（设置界面用到的 SwiftUI 宏只有 Xcode 带）。
@@ -38,8 +41,10 @@ for lproj in Resources/*.lproj; do
 done
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
 
-echo "==> 临时签名（ad-hoc）"
-codesign --force --options runtime --timestamp=none --sign - "$APP"
+BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist")
+echo "==> 临时签名（ad-hoc），指定要求只认 Bundle ID $BUNDLE_ID"
+codesign --force --options runtime --timestamp=none --sign - \
+    --requirements "=designated => identifier \"$BUNDLE_ID\"" "$APP"
 codesign --verify --strict "$APP"
 
 echo "==> 完成：${APP}（版本 ${VERSION}，构建号 ${BUILD_NUMBER}）"
