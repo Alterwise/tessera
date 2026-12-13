@@ -9,12 +9,15 @@ Tessera 是一个 macOS 菜单栏小工具，用快捷键或拖拽，把窗口�
 - 菜单栏点选；排除指定 App；开机启动；中英文界面跟着系统语言
 - 只用 Apple 自带框架，没有第三方依赖，不联网，不收集任何数据
 
+## 系统要求
+
+- macOS 14（Sonoma）或更新
+- Apple 芯片或 Intel 芯片的 Mac 都可以
+
 ## 安装
 
-### 方式一：下载打包好的 App
-
 1. 到 [Releases](../../releases) 下载最新的 `Tessera-<版本>.zip`，解压后把 `Tessera.app` 拖进「应用程序」。
-2. 第一次打开会被系统拦住，因为这个包没有经过 Apple 公证（作者没有付费开发者账号）。放行方法任选一种：
+2. 第一次打开会被系统拦住，因为这个包没有经过 Apple 公证。放行方法任选一种：
    - 打开「系统设置 → 隐私与安全性」，在页面下方找到 Tessera 的提示，点「仍要打开」；
    - 或者在终端运行：
      ```bash
@@ -22,29 +25,11 @@ Tessera 是一个 macOS 菜单栏小工具，用快捷键或拖拽，把窗口�
      ```
 3. 按下面「授予辅助功能权限」打开权限。
 
-> 每次更新到新版本，都要重新授权一次：到「系统设置 → 隐私与安全性 → 辅助功能」，选中旧的 Tessera 点「−」删掉，再打开新版按提示重新加上。原因是 Release 包用的是临时签名（ad-hoc），每个版本的签名都不一样，系统会当成另一个 App。
+### 更新
 
-### 方式二：从源码构建
+下载新版的 zip，退出 Tessera，用新的 `Tessera.app` 替换「应用程序」里的旧版，然后**重新授权一次辅助功能**：到「系统设置 → 隐私与安全性 → 辅助功能」，选中旧的 Tessera 点「−」删掉，再打开新版，按提示重新加上。
 
-需要 macOS 14 或更新，以及完整的 Xcode 16 或更新（只装命令行工具不够，设置界面用到的 SwiftUI 宏只有 Xcode 带）。第一次用 Xcode 要先接受许可协议：
-
-```bash
-sudo /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -license accept
-```
-
-然后在仓库目录运行：
-
-```bash
-./scripts/install.sh
-```
-
-它会编译、签名、装进 `/Applications` 并启动 Tessera。
-
-签名用哪个身份：
-
-- 设置了环境变量 `TESSERA_SIGN_IDENTITY` 就用它（填钥匙串里的证书名称）；
-- 否则用钥匙串里第一张「Apple Development」证书。在 Xcode → Settings → Accounts 里登录 Apple ID 就能免费领到。用证书签名后，以后更新不用重新授权辅助功能；
-- 都没有就用临时签名（ad-hoc），每次重新构建后要重新授权一次。
+为什么每次都要重新授权：Release 包用的是临时签名（ad-hoc），不是付费开发者证书。每个版本的签名都不一样，系统会把新版当成另一个 App，旧的授权对它不算数。
 
 ## 授予辅助功能权限
 
@@ -109,12 +94,26 @@ Tessera 要移动、缩放其他 App 的窗口，必须有「辅助功能」权�
 
 ## 开发
 
+需要完整的 Xcode 16 或更新（只装命令行工具不够，设置界面用到的 SwiftUI 宏只有 Xcode 带）。第一次用 Xcode 要先接受许可协议：
+
+```bash
+sudo /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -license accept
+```
+
+常用命令：
+
 ```bash
 # 跑单测（用 Xcode 的工具链，不改系统默认的开发工具路径）
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --scratch-path .build-xcode
 
+# 构建并装进 /Applications（只编本机芯片，临时签名，装完要重新授权辅助功能）
+./scripts/install.sh
+
 # 只构建不安装，产物在 build/Tessera.app
 ./scripts/build-app.sh
+
+# 发版：按 VERSION 文件的版本号编通用二进制、打 zip、建 GitHub Release
+./scripts/release.sh
 
 # 启用 push 前的个人信息检查
 git config core.hooksPath .githooks
@@ -126,3 +125,7 @@ git config core.hooksPath .githooks
 - `Sources/Tessera`：菜单栏 App。读写窗口（辅助功能接口）、全局快捷键（Carbon）、拖拽监听、菜单、设置界面。
 
 需求文档见 [docs/spec.md](docs/spec.md)。
+
+## 许可证
+
+[MIT](LICENSE)

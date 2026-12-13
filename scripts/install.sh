@@ -18,4 +18,4 @@ ditto build/Tessera.app "$TARGET"
 
 echo "==> 启动"
 open "$TARGET"
-echo "完成。用 ad-hoc 签名时，记得到「系统设置 → 隐私与安全性 → 辅助功能」把旧的 Tessera 删掉再加回来。"
+echo "完成。记得到「系统设置 → 隐私与安全性 → 辅助功能」把旧的 Tessera 删掉再加回来（临时签名每次构建都不一样）。"
