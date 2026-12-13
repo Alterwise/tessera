@@ -61,4 +61,30 @@ struct DragZoneResolverTests {
     func outsideAllDisplays() {
         #expect(resolver.target(at: CGPoint(x: 5000, y: 540), displays: Screens.dual, fineMode: false) == nil)
     }
+
+    @Test("按住 ⇧：屏幕分成 3×2 格子贴六分之一，底边分四段贴竖条", arguments: [
+        ZoneCase(400, 300, .topLeftSixth),
+        ZoneCase(1280, 300, .topCenterSixth),
+        ZoneCase(2300, 300, .topRightSixth),
+        ZoneCase(400, 800, .bottomLeftSixth),
+        ZoneCase(1280, 800, .bottomCenterSixth),
+        ZoneCase(2300, 800, .bottomRightSixth),
+        // 角上也一样按格子算，不再是四分之一。
+        ZoneCase(2, 2, .topLeftSixth),
+        ZoneCase(300, 1077, .firstFourth),
+        ZoneCase(900, 1077, .secondFourth),
+        ZoneCase(1500, 1077, .thirdFourth),
+        ZoneCase(2400, 1077, .fourthFourth),
+    ])
+    func fineZones(_ c: ZoneCase) {
+        let target = resolver.target(at: c.point, displays: [Screens.ultrawide], fineMode: true)
+        #expect(target?.action == c.expected)
+    }
+
+    @Test("按住 ⇧ 在竖屏上：2 列 × 3 行，按阅读顺序对应六分之一")
+    func fineZonesOnPortrait() {
+        // 竖屏在辅助功能坐标里是 x 0～1080，y 0～1920。右列中间一行是第 4 格。
+        let target = resolver.target(at: CGPoint(x: 800, y: 1000), displays: [Screens.portrait], fineMode: true)
+        #expect(target?.action == .bottomLeftSixth)
+    }
 }

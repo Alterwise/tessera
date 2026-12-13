@@ -30,13 +30,30 @@ public struct DragZoneResolver: Sendable {
             return nil
         }
         let frame = space.axRect(fromCocoa: display.frame)
-        guard let action = normalAction(at: cursor, in: frame) else { return nil }
+        let action = fineMode ? fineAction(at: cursor, in: frame, portrait: display.isPortrait)
+                              : normalAction(at: cursor, in: frame)
+        guard let action else { return nil }
         return DragTarget(action: action, display: display)
     }
 
     /// 半开区间：左、上边算在里面，右、下边不算，相邻两块屏的交界只属于一块。
     private func contains(_ frame: CGRect, _ point: CGPoint) -> Bool {
         point.x >= frame.minX && point.x < frame.maxX && point.y >= frame.minY && point.y < frame.maxY
+    }
+
+    /// 按住 ⇧ 时：贴着底边分四段 → 四等分竖条；其余位置按格子 → 六分之一（横屏 3 列 × 2 行，竖屏 2 列 × 3 行，按阅读顺序）。
+    private func fineAction(at p: CGPoint, in frame: CGRect, portrait: Bool) -> LayoutAction {
+        let fx = min(max((p.x - frame.minX) / frame.width, 0), 0.999_999)
+        let fy = min(max((p.y - frame.minY) / frame.height, 0), 0.999_999)
+        if frame.maxY - p.y <= edgeThickness {
+            let fourths: [LayoutAction] = [.firstFourth, .secondFourth, .thirdFourth, .fourthFourth]
+            return fourths[Int(fx * 4)]
+        }
+        let sixths: [LayoutAction] = [.topLeftSixth, .topCenterSixth, .topRightSixth,
+                                      .bottomLeftSixth, .bottomCenterSixth, .bottomRightSixth]
+        let columns = portrait ? 2 : 3, rows = portrait ? 3 : 2
+        let index = Int(fy * CGFloat(rows)) * columns + Int(fx * CGFloat(columns))
+        return sixths[index]
     }
 
     /// 不按 ⇧ 时：角 → 四分之一；左右边 → 半屏（靠上、靠下四分之一段是上、下半屏）；顶边 → 最大化；
