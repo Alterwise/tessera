@@ -18,4 +18,4 @@ ditto build/Tessera.app "$TARGET"
 
 echo "==> 启动"
 open "$TARGET"
-echo "完成。记得到系统设置的「隐私与安全 → 设备控制和数据访问」（macOS 27 以前叫「辅助功能」）把旧的 Tessera 删掉再加回来（临时签名每次构建都不一样）。"
+echo "完成。"

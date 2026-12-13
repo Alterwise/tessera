@@ -59,11 +59,11 @@ Tessera $VERSION
 
 下载 Tessera-$VERSION.zip，解压后把 Tessera.app 拖进「应用程序」。第一次打开如果被系统拦住，到「系统设置 → 隐私与安全」点「仍要打开」，或者运行 \`xattr -dr com.apple.quarantine /Applications/Tessera.app\`。然后按提示到「隐私与安全 → 设备控制和数据访问」（macOS 27 以前叫「隐私与安全性 → 辅助功能」）打开 Tessera 的开关。
 
-从旧版更新：先到「隐私与安全 → 设备控制和数据访问」（macOS 27 以前叫「隐私与安全性 → 辅助功能」）把旧的 Tessera 删掉，再打开新版重新加上。
+从旧版更新：退出 Tessera，用新版替换「应用程序」里的旧版再打开，不用重新授权。如果更新后不起作用，运行 \`tccutil reset Accessibility io.github.maxiaoyancn.tessera\` 后再打开 Tessera 授权一次。
 
 Download Tessera-$VERSION.zip, unzip it and move Tessera.app to Applications. If macOS blocks it the first time, click “Open Anyway” in System Settings › Privacy & Security, or run \`xattr -dr com.apple.quarantine /Applications/Tessera.app\`. Then turn Tessera on under Privacy & Security › Device Control and Data Access (called Accessibility before macOS 27).
 
-Updating: remove the old Tessera from System Settings › Privacy & Security › Device Control and Data Access (called Accessibility before macOS 27) first, then open the new version and add it again.
+Updating: quit Tessera, replace it in Applications with the new version and open it; no new permission is needed. If it stops working after an update, run \`tccutil reset Accessibility io.github.maxiaoyancn.tessera\` and grant permission once.
 NOTES_EOF
 fi
 

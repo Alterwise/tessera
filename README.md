@@ -27,9 +27,15 @@ Tessera 是一个 macOS 菜单栏小工具，用快捷键或拖拽，把窗口�
 
 ### 更新
 
-下载新版的 zip，退出 Tessera，用新的 `Tessera.app` 替换「应用程序」里的旧版，然后**重新授权一次**：到系统设置的「隐私与安全 → 设备控制和数据访问」（macOS 27 以前叫「隐私与安全性 → 辅助功能」），选中旧的 Tessera 点「−」删掉，再打开新版，按提示重新加上。
+下载新版的 zip，退出 Tessera，用新的 `Tessera.app` 替换「应用程序」里的旧版，再打开就行，不用重新授权。
 
-为什么每次都要重新授权：Release 包用的是临时签名（ad-hoc），不是付费开发者证书。每个版本的签名都不一样，系统会把新版当成另一个 App，旧的授权对它不算数。
+为什么不用重新授权：Release 包用的是临时签名（ad-hoc），不是付费开发者证书。每个版本的签名指纹都不一样，所以 Tessera 的签名里写明「只认 Bundle ID `io.github.maxiaoyancn.tessera`」，系统记授权时就按这个认，换了新版也认得。代价是：别的程序如果也自称这个 Bundle ID，系统也会把权限给它。只从本仓库的 Releases 下载就没有这个问题。
+
+万一更新后快捷键和拖拽都不起作用（比如从 v0.1.0 之前的测试版升级），在终端运行下面这条清掉 Tessera 的旧授权记录，再打开 Tessera 按提示授权一次：
+
+```bash
+tccutil reset Accessibility io.github.maxiaoyancn.tessera
+```
 
 ## 授予权限
 
@@ -106,7 +112,7 @@ sudo /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -license acce
 # 跑单测（用 Xcode 的工具链，不改系统默认的开发工具路径）
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --scratch-path .build-xcode
 
-# 构建并装进 /Applications（只编本机芯片，临时签名，装完要重新授权）
+# 构建并装进 /Applications（只编本机芯片，临时签名）
 ./scripts/install.sh
 
 # 只构建不安装，产物在 build/Tessera.app

@@ -27,9 +27,15 @@ Tessera is a small macOS menu bar app that snaps windows into halves, quarters, 
 
 ### Updating
 
-Download the new zip, quit Tessera, replace the old `Tessera.app` in Applications with the new one, then **grant permission again**: in System Settings › Privacy & Security › Device Control and Data Access (called Accessibility before macOS 27), select the old Tessera, click “−”, then open the new version and add it when asked.
+Download the new zip, quit Tessera, replace the old `Tessera.app` in Applications with the new one and open it. No new permission is needed.
 
-Why every time: release builds are signed ad hoc rather than with a paid developer certificate. Each version has a different signature, so macOS treats it as a different app and the old permission doesn't carry over.
+Why not: release builds are signed ad hoc rather than with a paid developer certificate, and each build has a different signature hash. So Tessera's signature says to identify it by its bundle ID, `io.github.maxiaoyancn.tessera`, and macOS records the permission against that, which later versions also match. The trade-off: any other program claiming the same bundle ID would get the same permission. Downloading only from this repository's Releases avoids that.
+
+If shortcuts and dragging stop working after an update (for example, coming from a test build older than v0.1.0), clear Tessera's old permission record in Terminal, then open Tessera and grant permission once:
+
+```bash
+tccutil reset Accessibility io.github.maxiaoyancn.tessera
+```
 
 ## Grant permission
 
@@ -106,8 +112,7 @@ Common commands:
 # Run the unit tests with Xcode's toolchain, without changing the system default
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --scratch-path .build-xcode
 
-# Build and install into /Applications (this Mac's architecture only, ad hoc signed;
-# grant permission again afterwards)
+# Build and install into /Applications (this Mac's architecture only, ad hoc signed)
 ./scripts/install.sh
 
 # Build only; the app ends up in build/Tessera.app
