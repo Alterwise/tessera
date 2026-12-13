@@ -252,14 +252,6 @@ The requirements are in [docs/spec.md](docs/spec.md) (Chinese). Released under t
 
 ## Contact
 
-Questions, ideas, or just want to say hi? Reach me here:
+Questions, ideas, or just want to say hi? Find me on X: [@neo_yanxiao](https://x.com/neo_yanxiao)
 
-- X (Twitter): [@neo_yanxiao](https://x.com/neo_yanxiao)
-- WeChat: scan the QR code below
-
-<p>
-  <img src="Resources/wechat-qr.png" width="180" alt="The author's WeChat QR code"><br>
-  <sub>Scan with WeChat</sub>
-</p>
-
-You can also find these in the app: menu bar icon › About Tessera.
+You can also find this in the app: menu bar icon › About Tessera.

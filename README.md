@@ -252,10 +252,7 @@ git config core.hooksPath .githooks
 
 ## 联系作者
 
-有问题、建议，或者只是想聊聊，欢迎找我：
-
-- X（Twitter）：[@neo_yanxiao](https://x.com/neo_yanxiao)
-- 微信：扫下面的二维码
+有问题、建议，或者只是想聊聊，欢迎加我微信：
 
 <p>
   <img src="Resources/wechat-qr.png" width="180" alt="作者的微信二维码"><br>

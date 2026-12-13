@@ -30,7 +30,8 @@ enum SettingsTab: String, CaseIterable {
         case .custom: return NSSize(width: 680, height: 520)
         case .workspaces: return NSSize(width: 680, height: 520)
         case .excluded: return NSSize(width: 680, height: 420)
-        case .about: return NSSize(width: 680, height: 620)
+        // 中文界面放微信二维码，英文界面只有一行 X 链接，高度不一样。
+        case .about: return NSSize(width: 680, height: L10n.isChinese ? 600 : 470)
         }
     }
 }
@@ -400,18 +401,14 @@ private struct AboutSettings: View {
                 .padding(.vertical, 10)
             }
 
+            // 中文界面给微信，英文界面给 X（跟随系统时按实际显示的语言）。
             Section(L10n.text("settings.about.contact")) {
-                LabeledContent(L10n.text("settings.about.x")) {
-                    Link(AuthorContact.xHandle, destination: AuthorContact.xURL)
-                }
-                LabeledContent(L10n.text("settings.about.wechat")) {
-                    VStack(spacing: 6) {
-                        WeChatQRCode()
-                        Text(L10n.text("settings.about.wechatHint"))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                if L10n.isChinese {
+                    wechat
+                } else {
+                    LabeledContent(L10n.text("settings.about.x")) {
+                        Link(AuthorContact.xHandle, destination: AuthorContact.xURL)
                     }
-                    .padding(.vertical, 4)
                 }
             }
 
@@ -425,6 +422,18 @@ private struct AboutSettings: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    private var wechat: some View {
+        LabeledContent(L10n.text("settings.about.wechat")) {
+            VStack(spacing: 6) {
+                WeChatQRCode()
+                Text(L10n.text("settings.about.wechatHint"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.vertical, 4)
+        }
     }
 }
 
