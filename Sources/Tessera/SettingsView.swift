@@ -4,30 +4,47 @@ import TesseraCore
 import UniformTypeIdentifiers
 
 /// 设置窗口：通用、快捷键、排除的 App、关于。
+/// 设置窗口的各页。
+enum SettingsTab: String, CaseIterable {
+    case general, drag, shortcuts, custom, workspaces, excluded, about
+}
+
 struct SettingsView: View {
     let settings: AppSettings
     let permission: AccessibilityPermission
     let workspaceRunner: WorkspaceRunner
     let onRecordingChanged: (Bool) -> Void
+    @State var selection: SettingsTab = .general
+    /// 窗口高度；截图时可以加高，把一页的内容拍全。
+    var height: CGFloat = 560
 
     var body: some View {
-        TabView {
+        TabView(selection: $selection) {
             GeneralSettings(settings: settings, permission: permission)
                 .tabItem { Label(L10n.text("settings.tab.general"), systemImage: "gearshape") }
+                .tag(SettingsTab.general)
             DragSettings(settings: settings)
                 .tabItem { Label(L10n.text("settings.tab.drag"), systemImage: "hand.draw") }
+                .tag(SettingsTab.drag)
             ShortcutSettings(settings: settings, onRecordingChanged: onRecordingChanged)
                 .tabItem { Label(L10n.text("settings.tab.shortcuts"), systemImage: "keyboard") }
-            CustomLayoutsSettings(settings: settings, onRecordingChanged: onRecordingChanged)
+                .tag(SettingsTab.shortcuts)
+            CustomLayoutsSettings(settings: settings, onRecordingChanged: onRecordingChanged, initialSelection: settings.customLayouts.first?.id)
                 .tabItem { Label(L10n.text("settings.tab.custom"), systemImage: "square.grid.3x2") }
-            WorkspacesSettings(settings: settings, runner: workspaceRunner, onRecordingChanged: onRecordingChanged)
+                .tag(SettingsTab.custom)
+            WorkspacesSettings(settings: settings, runner: workspaceRunner, onRecordingChanged: onRecordingChanged, initialSelection: settings.workspaces.first?.id)
                 .tabItem { Label(L10n.text("settings.tab.workspaces"), systemImage: "rectangle.3.group") }
+                .tag(SettingsTab.workspaces)
             ExcludedAppsSettings(settings: settings)
                 .tabItem { Label(L10n.text("settings.tab.excluded"), systemImage: "nosign") }
+                .tag(SettingsTab.excluded)
             AboutSettings()
                 .tabItem { Label(L10n.text("settings.tab.about"), systemImage: "info.circle") }
+                .tag(SettingsTab.about)
         }
-        .frame(width: 620, height: 560)
+        .frame(width: 720, height: height)
+        // 切换界面语言后整个设置界面重建，文案马上换过来。
+        .id(settings.language)
     }
 }
 
@@ -84,6 +101,11 @@ private struct GeneralSettings: View {
             }
 
             Section {
+                Picker(L10n.text("settings.general.language"), selection: $settings.language) {
+                    Text(L10n.text("settings.general.language.system")).tag(AppLanguage.system)
+                    Text("中文").tag(AppLanguage.chinese)
+                    Text("English").tag(AppLanguage.english)
+                }
                 Toggle(L10n.text("settings.general.launchAtLogin"), isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, newValue in
                         // 失败后把开关拨回去也会触发这里，状态已经一致就不再调系统接口，免得盖掉真正的错误。

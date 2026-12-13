@@ -16,12 +16,23 @@ final class AppSettings {
         static let previewColor = "drag.previewColor"
         static let previewOpacity = "drag.previewOpacity"
         static let dragModifier = "drag.modifier"
+        static let language = "app.language"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored var onShortcutsChanged: (() -> Void)?
     @ObservationIgnored var onExclusionsChanged: (() -> Void)?
     @ObservationIgnored var onEngineSettingsChanged: (() -> Void)?
+    @ObservationIgnored var onLanguageChanged: (() -> Void)?
+
+    /// 界面语言：跟随系统、中文、英文。
+    var language: AppLanguage {
+        didSet {
+            defaults.set(language.rawValue, forKey: Key.language)
+            L10n.apply(language)
+            onLanguageChanged?()
+        }
+    }
 
     /// 拖拽贴靠总开关。
     var dragSnappingEnabled: Bool {
@@ -126,6 +137,9 @@ final class AppSettings {
         previewColorHex = defaults.string(forKey: Key.previewColor)
         previewOpacity = min(max(defaults.double(forKey: Key.previewOpacity), 0.1), 0.6)
         dragModifier = DragModifier(rawValue: defaults.string(forKey: Key.dragModifier) ?? "") ?? .none
+        let savedLanguage = AppLanguage(rawValue: defaults.string(forKey: Key.language) ?? "") ?? .system
+        language = savedLanguage
+        L10n.apply(savedLanguage)
         excludedBundleIDs = defaults.stringArray(forKey: Key.excluded) ?? []
         shortcuts = ShortcutStorage.load(from: defaults)
         customLayouts = CustomLayoutStorage.load(from: defaults)
@@ -139,7 +153,7 @@ final class AppSettings {
                 dragSnappingEnabled: dragSnappingEnabled, restoreSizeOnDragOut: restoreSizeOnDragOut,
                 edgeSwitchEnabled: edgeSwitchEnabled, gap: gap, dragEdgeThickness: dragEdgeThickness,
                 previewColorHex: previewColorHex, previewOpacity: previewOpacity, dragModifier: dragModifier,
-                excludedBundleIDs: excludedBundleIDs),
+                excludedBundleIDs: excludedBundleIDs, language: language),
             shortcuts: shortcuts, customLayouts: customLayouts, workspaces: workspaces)
     }
 
@@ -155,6 +169,7 @@ final class AppSettings {
         previewOpacity = min(max(p.previewOpacity, 0.1), 0.6)
         dragModifier = p.dragModifier
         excludedBundleIDs = p.excludedBundleIDs
+        language = p.language
         customLayouts = archive.customLayouts
         workspaces = archive.workspaces
         shortcuts = archive.shortcuts

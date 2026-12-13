@@ -138,3 +138,5 @@
 "settings.backup.confirmText" = "现在的快捷键、自定义布局、App 组合和其他设置都会被文件里的替换掉。";
 "settings.backup.confirmImport" = "导入";
 "settings.backup.cancel" = "取消";
+"settings.general.language" = "界面语言";
+"settings.general.language.system" = "跟随系统";

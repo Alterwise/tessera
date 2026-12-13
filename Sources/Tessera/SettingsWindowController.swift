@@ -32,4 +32,9 @@ final class SettingsWindowController {
         NSApp.activate()
         window?.makeKeyAndOrderFront(nil)
     }
+
+    /// 界面语言换了以后更新窗口标题（界面内容自己会重建）。
+    func languageChanged() {
+        window?.title = L10n.text("settings.windowTitle")
+    }
 }

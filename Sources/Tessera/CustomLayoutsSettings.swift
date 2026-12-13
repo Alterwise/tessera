@@ -9,6 +9,12 @@ struct CustomLayoutsSettings: View {
     @State private var selection: UUID?
     @State private var message: String?
 
+    init(settings: AppSettings, onRecordingChanged: @escaping (Bool) -> Void, initialSelection: UUID? = nil) {
+        self.settings = settings
+        self.onRecordingChanged = onRecordingChanged
+        _selection = State(initialValue: initialSelection)
+    }
+
     var body: some View {
         HStack(spacing: 0) {
             VStack(spacing: 0) {

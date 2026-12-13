@@ -1,5 +1,17 @@
 import Foundation
 
+/// 界面语言。
+public enum AppLanguage: String, Codable, CaseIterable, Sendable {
+    case system
+    case english = "en"
+    case chinese = "zh-Hans"
+
+    /// 对应的 .lproj 语言代码；跟随系统时为 nil。
+    public var localizationCode: String? {
+        self == .system ? nil : rawValue
+    }
+}
+
 /// 除快捷键、自定义布局、App 组合以外的偏好设置。
 public struct Preferences: Codable, Equatable, Sendable {
     public var dragSnappingEnabled: Bool
@@ -12,6 +24,7 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var previewOpacity: Double
     public var dragModifier: DragModifier
     public var excludedBundleIDs: [String]
+    public var language: AppLanguage
 
     public static var defaults: Preferences {
         Preferences(dragSnappingEnabled: true, restoreSizeOnDragOut: true, edgeSwitchEnabled: true, gap: 0,
@@ -20,7 +33,7 @@ public struct Preferences: Codable, Equatable, Sendable {
 
     public init(dragSnappingEnabled: Bool, restoreSizeOnDragOut: Bool, edgeSwitchEnabled: Bool, gap: Double,
                 dragEdgeThickness: Double, previewColorHex: String?, previewOpacity: Double,
-                dragModifier: DragModifier, excludedBundleIDs: [String]) {
+                dragModifier: DragModifier, excludedBundleIDs: [String], language: AppLanguage = .system) {
         self.dragSnappingEnabled = dragSnappingEnabled
         self.restoreSizeOnDragOut = restoreSizeOnDragOut
         self.edgeSwitchEnabled = edgeSwitchEnabled
@@ -30,6 +43,27 @@ public struct Preferences: Codable, Equatable, Sendable {
         self.previewOpacity = previewOpacity
         self.dragModifier = dragModifier
         self.excludedBundleIDs = excludedBundleIDs
+        self.language = language
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case dragSnappingEnabled, restoreSizeOnDragOut, edgeSwitchEnabled, gap, dragEdgeThickness
+        case previewColorHex, previewOpacity, dragModifier, excludedBundleIDs, language
+    }
+
+    /// 旧文件里没有界面语言这一项时当作跟随系统。
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        dragSnappingEnabled = try c.decode(Bool.self, forKey: .dragSnappingEnabled)
+        restoreSizeOnDragOut = try c.decode(Bool.self, forKey: .restoreSizeOnDragOut)
+        edgeSwitchEnabled = try c.decode(Bool.self, forKey: .edgeSwitchEnabled)
+        gap = try c.decode(Double.self, forKey: .gap)
+        dragEdgeThickness = try c.decode(Double.self, forKey: .dragEdgeThickness)
+        previewColorHex = try c.decodeIfPresent(String.self, forKey: .previewColorHex)
+        previewOpacity = try c.decode(Double.self, forKey: .previewOpacity)
+        dragModifier = try c.decode(DragModifier.self, forKey: .dragModifier)
+        excludedBundleIDs = try c.decode([String].self, forKey: .excludedBundleIDs)
+        language = try c.decodeIfPresent(AppLanguage.self, forKey: .language) ?? .system
     }
 }
 

@@ -64,4 +64,26 @@ struct SettingsArchiveTests {
         #expect(defaults.gap == 0 && defaults.dragEdgeThickness == 8 && defaults.previewColorHex == nil)
         #expect(defaults.dragModifier == .none && defaults.excludedBundleIDs.isEmpty)
     }
+
+    @Test("界面语言跟着导出导入；旧文件里没有这一项时当作跟随系统")
+    func languagePreference() throws {
+        var archive = sample
+        archive.preferences.language = .chinese
+        #expect(try SettingsArchive.decode(try archive.encoded()).preferences.language == .chinese)
+
+        var json = try JSONSerialization.jsonObject(with: try archive.encoded()) as! [String: Any]
+        var preferences = json["preferences"] as! [String: Any]
+        preferences.removeValue(forKey: "language")
+        json["preferences"] = preferences
+        let decoded = try SettingsArchive.decode(try JSONSerialization.data(withJSONObject: json))
+        #expect(decoded.preferences.language == .system)
+        #expect(Preferences.defaults.language == .system)
+    }
+
+    @Test("界面语言对应的语言代码：跟随系统没有固定代码")
+    func languageCodes() {
+        #expect(AppLanguage.system.localizationCode == nil)
+        #expect(AppLanguage.english.localizationCode == "en")
+        #expect(AppLanguage.chinese.localizationCode == "zh-Hans")
+    }
 }

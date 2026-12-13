@@ -10,6 +10,14 @@ struct WorkspacesSettings: View {
     let onRecordingChanged: (Bool) -> Void
     @State private var selection: UUID?
 
+    init(settings: AppSettings, runner: WorkspaceRunner, onRecordingChanged: @escaping (Bool) -> Void,
+         initialSelection: UUID? = nil) {
+        self.settings = settings
+        self.runner = runner
+        self.onRecordingChanged = onRecordingChanged
+        _selection = State(initialValue: initialSelection)
+    }
+
     var body: some View {
         HStack(spacing: 0) {
             VStack(spacing: 0) {

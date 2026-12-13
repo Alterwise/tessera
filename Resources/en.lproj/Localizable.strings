@@ -138,3 +138,5 @@
 "settings.backup.confirmText" = "All shortcuts, custom layouts, app workspaces and other settings will be replaced by the ones in the file.";
 "settings.backup.confirmImport" = "Import";
 "settings.backup.cancel" = "Cancel";
+"settings.general.language" = "Language";
+"settings.general.language.system" = "System default";

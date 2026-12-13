@@ -23,6 +23,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         performer.onWorkspace = { [weak self] id in self?.workspaceRunner.apply(id) }
         applyEngineSettings()
         settings.onEngineSettingsChanged = { [weak self] in self?.applyEngineSettings() }
+        settings.onLanguageChanged = { [weak self] in
+            self?.settingsWindow.languageChanged()
+            self?.onboarding.languageChanged()
+        }
 
         let statusItem = StatusItemController(permission: permission, settings: settings)
         statusItem.onShowOnboarding = { [weak self] in self?.onboarding.show() }

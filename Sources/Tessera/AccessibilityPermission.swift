@@ -6,7 +6,15 @@ import Observation
 @MainActor
 @Observable
 final class AccessibilityPermission {
-    private(set) var isTrusted: Bool = AXIsProcessTrusted()
+    private(set) var isTrusted: Bool
+
+    /// forcedTrusted 只给截图用：固定显示「已授权」或「未授权」，不去查系统。
+    @ObservationIgnored private let forced: Bool?
+
+    init(forcedTrusted: Bool? = nil) {
+        forced = forcedTrusted
+        isTrusted = forcedTrusted ?? AXIsProcessTrusted()
+    }
 
     /// 权限变化时回调（参数是新的状态）。
     @ObservationIgnored var onChange: ((Bool) -> Void)?
@@ -29,6 +37,7 @@ final class AccessibilityPermission {
     }
 
     func refresh() {
+        guard forced == nil else { return }
         let now = AXIsProcessTrusted()
         guard now != isTrusted else { return }
         isTrusted = now
