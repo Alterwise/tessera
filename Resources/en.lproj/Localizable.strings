@@ -1,0 +1,19 @@
+/* 首次授权引导 */
+"onboarding.windowTitle" = "Welcome to Tessera";
+"onboarding.title" = "Tessera";
+"onboarding.subtitle" = "Snap windows into place with the keyboard or by dragging.";
+"onboarding.why" = "To move and resize other apps’ windows, Tessera needs Accessibility access. macOS only lets you turn this on yourself, in System Settings.";
+"onboarding.step1" = "Click “Open System Settings” below.";
+"onboarding.step2" = "Under Privacy & Security › Accessibility, turn on Tessera. If it isn’t in the list, click + and pick Tessera from Applications.";
+"onboarding.step3" = "Come back here. This window updates by itself once access is on.";
+"onboarding.waiting" = "Waiting for Accessibility access…";
+"onboarding.ready" = "All set";
+"onboarding.readyDetail" = "Tessera lives in the menu bar. Try ⌃⌥← to put the front window on the left half of the screen.";
+"onboarding.done" = "Done";
+"onboarding.later" = "Later";
+"onboarding.openSettings" = "Open System Settings";
+
+/* 菜单栏 */
+"menu.needsPermission" = "Accessibility Access Needed…";
+"menu.about" = "About Tessera";
+"menu.quit" = "Quit Tessera";

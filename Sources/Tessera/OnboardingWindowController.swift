@@ -1,0 +1,47 @@
+import AppKit
+import SwiftUI
+
+/// 承载授权引导的窗口。
+@MainActor
+final class OnboardingWindowController {
+    private let permission: AccessibilityPermission
+    private var window: NSWindow?
+
+    init(permission: AccessibilityPermission) {
+        self.permission = permission
+    }
+
+    func show() {
+        if window == nil {
+            let host = NSHostingView(rootView: OnboardingContainer(permission: permission, onDone: { [weak self] in
+                self?.window?.close()
+            }))
+            let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
+            window.title = L10n.text("onboarding.windowTitle")
+            window.contentView = host
+            window.isReleasedWhenClosed = false
+            window.setContentSize(host.fittingSize)
+            window.center()
+            self.window = window
+        }
+        NSApp.activate()
+        window?.makeKeyAndOrderFront(nil)
+    }
+}
+
+/// 让引导界面跟着权限状态自动刷新。
+private struct OnboardingContainer: View {
+    let permission: AccessibilityPermission
+    let onDone: () -> Void
+
+    var body: some View {
+        OnboardingView(
+            isTrusted: permission.isTrusted,
+            onOpenSettings: {
+                permission.requestPrompt()
+                permission.openSystemSettings()
+            },
+            onDone: onDone
+        )
+    }
+}
