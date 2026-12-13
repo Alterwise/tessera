@@ -18,7 +18,7 @@ Tessera 是一个 macOS 菜单栏小工具，用快捷键或拖拽，把窗口�
 
 1. 到 [Releases](../../releases) 下载最新的 `Tessera-<版本>.zip`，解压后把 `Tessera.app` 拖进「应用程序」。
 2. 第一次打开会被系统拦住，因为这个包没有经过 Apple 公证。放行方法任选一种：
-   - 打开「系统设置 → 隐私与安全性」，在页面下方找到 Tessera 的提示，点「仍要打开」；
+   - 打开「系统设置 → 隐私与安全」（macOS 27 以前叫「隐私与安全性」），在页面下方找到 Tessera 的提示，点「仍要打开」；
    - 或者在终端运行：
      ```bash
      xattr -dr com.apple.quarantine /Applications/Tessera.app
