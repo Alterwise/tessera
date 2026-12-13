@@ -19,6 +19,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         performer.onNeedsPermission = { [weak self] in self?.onboarding.show() }
+        applyEngineSettings()
+        settings.onEngineSettingsChanged = { [weak self] in self?.applyEngineSettings() }
 
         let statusItem = StatusItemController(permission: permission, settings: settings)
         statusItem.onShowOnboarding = { [weak self] in self?.onboarding.show() }
@@ -62,6 +64,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                   let action = LayoutAction(rawValue: name) else { continue }
             performer.perform(action)
         }
+    }
+
+    /// 把设置里和窗口引擎有关的项同步给引擎。
+    private func applyEngineSettings() {
+        engine.edgeSwitchEnabled = settings.edgeSwitchEnabled
     }
 
     private func updateExclusion() {

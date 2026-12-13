@@ -54,6 +54,16 @@ private struct GeneralSettings: View {
             }
 
             Section {
+                Toggle(L10n.text("settings.general.edgeSwitch"), isOn: $settings.edgeSwitchEnabled)
+                Text(L10n.text("settings.general.edgeSwitchHint"))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } header: {
+                Text(L10n.text("settings.general.shortcutsSection"))
+            }
+
+            Section {
                 Toggle(L10n.text("settings.general.dragSnapping"), isOn: $settings.dragSnappingEnabled)
                 Toggle(L10n.text("settings.general.restoreSize"), isOn: $settings.restoreSizeOnDragOut)
                     .disabled(!settings.dragSnappingEnabled)

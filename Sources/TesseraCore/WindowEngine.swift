@@ -10,6 +10,9 @@ public final class WindowEngine {
     }
     private var records: [AnyHashable: SnapRecord] = [:]
 
+    /// 边缘换屏：窗口已经在贴边的布局上时，往边缘方向再按同一个动作，挪到相邻的屏并换成镜像布局。
+    public var edgeSwitchEnabled = true
+
     public init() {}
 
     /// 对窗口执行动作。targetDisplay 为 nil 时用窗口当前所在的屏（面积占得多的那块）。
@@ -34,7 +37,20 @@ public final class WindowEngine {
             place(window, at: mapped(before, from: visible, to: target), within: target)
         default:
             guard let cell = action.gridCell(portrait: display.isPortrait) else { return }
-            place(window, at: cell.rect(in: visible), within: visible)
+            let target = cell.rect(in: visible)
+            if edgeSwitchEnabled, targetDisplay == nil, before.isClose(to: target, tolerance: 3) {
+                // 已经在这个布局上：往贴着的边的方向找相邻的屏，换成镜像布局；找不到就不动。
+                for direction in action.edgeDirections {
+                    guard let next = space.neighbor(of: display, toward: direction, among: displays) else { continue }
+                    let mirrored = action.mirrored(for: direction)
+                    guard let nextCell = mirrored.gridCell(portrait: next.isPortrait) else { continue }
+                    let nextVisible = space.axRect(fromCocoa: next.visibleFrame)
+                    place(window, at: nextCell.rect(in: nextVisible), within: nextVisible)
+                    remember(window, before: before)
+                    return
+                }
+            }
+            place(window, at: target, within: visible)
         }
         remember(window, before: before)
     }

@@ -84,3 +84,6 @@
 "settings.excluded.explain" = "这些 App 在最前面时，Tessera 会把快捷键让给它们，拖它们的窗口也不会贴靠。";
 "settings.excluded.empty" = "还没有排除的 App";
 "settings.about.version" = "版本 %@";
+"settings.general.shortcutsSection" = "快捷键";
+"settings.general.edgeSwitch" = "贴边的窗口再按同一个快捷键时，挪到旁边那块屏";
+"settings.general.edgeSwitchHint" = "窗口已经在贴着屏幕边的布局上时，再按同一个快捷键，它会挪到那一侧的屏上，换成镜像的位置。比如已经是左半屏时再按 ⌃⌥←，就到左边那块屏的右半屏。";

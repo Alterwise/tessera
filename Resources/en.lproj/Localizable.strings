@@ -84,3 +84,6 @@
 "settings.excluded.explain" = "While one of these apps is in front, Tessera leaves your shortcuts to it, and dragging its windows won’t snap them.";
 "settings.excluded.empty" = "No excluded apps";
 "settings.about.version" = "Version %@";
+"settings.general.shortcutsSection" = "Shortcuts";
+"settings.general.edgeSwitch" = "Push snapped windows to the next display";
+"settings.general.edgeSwitchHint" = "When a window already fills a layout at a screen edge, pressing the same shortcut again moves it to the display on that side, mirrored. For example, Left Half again moves it to the right half of the display on the left.";
