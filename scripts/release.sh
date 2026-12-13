@@ -33,8 +33,8 @@ DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer} \
 BUILD_NUMBER=$(git rev-list --count HEAD)
 if [[ "${TESSERA_REUSE_BUILD:-0}" == "1" ]]; then
     BUILT=$(defaults read "$PWD/build/Tessera.app/Contents/Info.plist" CFBundleVersion 2>/dev/null || echo none)
-    [[ "$BUILT" == "$BUILD_NUMBER" ]] || { echo "build/Tessera.app 不是当前提交构建的（构建号 $BUILT，应为 $BUILD_NUMBER）"; exit 1; }
-    echo "==> 复用 build/Tessera.app（构建号 $BUILT）"
+    [[ "$BUILT" == "$BUILD_NUMBER" ]] || { echo "build/Tessera.app 不是当前提交构建的（构建号 ${BUILT}，应为 ${BUILD_NUMBER}）"; exit 1; }
+    echo "==> 复用 build/Tessera.app（构建号 ${BUILT}）"
 else
     echo "==> 构建通用二进制"
     TESSERA_UNIVERSAL=1 ./scripts/build-app.sh
