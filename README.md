@@ -257,6 +257,9 @@ git config core.hooksPath .githooks
 - X（Twitter）：[@neo_yanxiao](https://x.com/neo_yanxiao)
 - 微信：扫下面的二维码
 
-<img src="Resources/wechat-qr.png" width="180" alt="作者的微信二维码">
+<p>
+  <img src="Resources/wechat-qr.png" width="180" alt="作者的微信二维码"><br>
+  <sub>微信扫码加好友</sub>
+</p>
 
 App 里也能找到：菜单栏图标 › 关于 Tessera。

@@ -257,6 +257,9 @@ Questions, ideas, or just want to say hi? Reach me here:
 - X (Twitter): [@neo_yanxiao](https://x.com/neo_yanxiao)
 - WeChat: scan the QR code below
 
-<img src="Resources/wechat-qr.png" width="180" alt="The author's WeChat QR code">
+<p>
+  <img src="Resources/wechat-qr.png" width="180" alt="The author's WeChat QR code"><br>
+  <sub>Scan with WeChat</sub>
+</p>
 
 You can also find these in the app: menu bar icon › About Tessera.

@@ -404,10 +404,14 @@ private struct AboutSettings: View {
                 LabeledContent(L10n.text("settings.about.x")) {
                     Link(AuthorContact.xHandle, destination: AuthorContact.xURL)
                 }
-                LabeledContent {
-                    WeChatQRCode()
-                } label: {
-                    SettingLabel(title: L10n.text("settings.about.wechat"), detail: L10n.text("settings.about.wechatHint"))
+                LabeledContent(L10n.text("settings.about.wechat")) {
+                    VStack(spacing: 6) {
+                        WeChatQRCode()
+                        Text(L10n.text("settings.about.wechatHint"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 4)
                 }
             }
 
@@ -443,7 +447,6 @@ private struct WeChatQRCode: View {
                 .padding(6)
                 .background(RoundedRectangle(cornerRadius: 8).fill(.white))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(nsColor: .separatorColor)))
-                .padding(.vertical, 4)
         } else {
             VStack(spacing: 6) {
                 Image(systemName: "qrcode")
@@ -455,7 +458,6 @@ private struct WeChatQRCode: View {
             .frame(width: 144, height: 144)
             .background(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(nsColor: .separatorColor),
                                                                        style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
-            .padding(.vertical, 4)
         }
     }
 }

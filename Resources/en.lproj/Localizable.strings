@@ -155,7 +155,7 @@
 "settings.about.contact" = "Contact";
 "settings.about.x" = "X (Twitter)";
 "settings.about.wechat" = "WeChat";
-"settings.about.wechatHint" = "Scan with WeChat to add the author.";
+"settings.about.wechatHint" = "Scan with WeChat";
 "settings.about.source" = "Source code";
 "settings.about.license" = "License";
 "settings.about.qrMissing" = "QR code coming soon";
