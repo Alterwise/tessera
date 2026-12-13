@@ -29,4 +29,15 @@ enum Screens {
     /// 竖着放的 1080×1920 屏，单独一块，菜单栏 30 点：可用区域在辅助功能坐标里是 x 0～1080，y 30～1920。
     static let portrait = Display(frame: CGRect(x: 0, y: 0, width: 1080, height: 1920),
                                   visibleFrame: CGRect(x: 0, y: 0, width: 1080, height: 1890))
+
+    /// 副屏 1920×1080 点放在主屏左边，也有 30 点菜单栏：可用区域在辅助功能坐标里是 x -1920～0，y 30～1080。
+    static let leftOfPrimary = Display(frame: CGRect(x: -1920, y: 0, width: 1920, height: 1080),
+                                       visibleFrame: CGRect(x: -1920, y: 0, width: 1920, height: 1050))
+
+    /// 副屏 1920×1080 点放在主屏上边：可用区域在辅助功能坐标里是 x 0～1920，y -1050～0。
+    static let abovePrimary = Display(frame: CGRect(x: 0, y: 1080, width: 1920, height: 1080),
+                                      visibleFrame: CGRect(x: 0, y: 1080, width: 1920, height: 1050))
+
+    /// 作者的排布：带鱼屏是主屏（排第一），副屏在左边。
+    static let dual = [ultrawide, leftOfPrimary]
 }

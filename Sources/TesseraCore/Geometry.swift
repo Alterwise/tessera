@@ -16,6 +16,21 @@ struct CoordinateSpace {
     func axRect(fromCocoa rect: CGRect) -> CGRect {
         CGRect(x: rect.minX, y: primaryHeight - rect.maxY, width: rect.width, height: rect.height)
     }
+
+    /// 窗口（辅助功能坐标）属于哪块屏：和它重叠面积最大的那块；一块都不重叠时，取离窗口中心最近的那块。
+    func display(containing window: CGRect, among displays: [Display]) -> Display? {
+        let scored = displays.map { display -> (Display, CGFloat, CGFloat) in
+            let frame = axRect(fromCocoa: display.frame)
+            let overlap = frame.intersection(window)
+            let area = overlap.isNull ? 0 : overlap.width * overlap.height
+            let dx = frame.midX - window.midX, dy = frame.midY - window.midY
+            return (display, area, dx * dx + dy * dy)
+        }
+        if let best = scored.max(by: { $0.1 < $1.1 }), best.1 > 0 {
+            return best.0
+        }
+        return scored.min(by: { $0.2 < $1.2 })?.0
+    }
 }
 
 /// 把一块区域切成 columns × rows 的格子，取从 (column, row) 开始、跨 columnSpan × rowSpan 的那一块。

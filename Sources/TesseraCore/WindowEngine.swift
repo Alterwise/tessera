@@ -14,8 +14,8 @@ public final class WindowEngine {
 
     /// 对窗口执行动作。targetDisplay 为 nil 时用窗口当前所在的屏（面积占得多的那块）。
     public func perform(_ action: LayoutAction, on window: WindowHandle, displays: [Display], targetDisplay: Display? = nil) {
-        guard let display = targetDisplay ?? displays.first else { return }
         let space = CoordinateSpace(displays: displays)
+        guard let display = targetDisplay ?? space.display(containing: window.frame, among: displays) else { return }
         let visible = space.axRect(fromCocoa: display.visibleFrame)
         let before = window.frame
         switch action {
@@ -25,6 +25,13 @@ public final class WindowEngine {
             return
         case .center:
             window.setFrame(centered(before.size, in: visible))
+        case .nextDisplay, .previousDisplay:
+            let ordered = displays.sorted { ($0.frame.minX, $0.frame.minY) < ($1.frame.minX, $1.frame.minY) }
+            guard ordered.count > 1, let index = ordered.firstIndex(of: display) else { return }
+            let step = action == .nextDisplay ? 1 : -1
+            let destination = ordered[(index + step + ordered.count) % ordered.count]
+            let target = space.axRect(fromCocoa: destination.visibleFrame)
+            place(window, at: mapped(before, from: visible, to: target), within: target)
         default:
             guard let cell = action.gridCell(portrait: display.isPortrait) else { return }
             place(window, at: cell.rect(in: visible), within: visible)
@@ -70,6 +77,16 @@ public final class WindowEngine {
         if corrected != actual {
             window.setFrame(corrected)
         }
+    }
+
+    /// 按比例把 frame 从一块区域换算到另一块区域：相对位置和相对大小不变。
+    private func mapped(_ frame: CGRect, from source: CGRect, to target: CGRect) -> CGRect {
+        let sx = target.width / source.width, sy = target.height / source.height
+        let x0 = target.minX + ((frame.minX - source.minX) * sx).rounded()
+        let y0 = target.minY + ((frame.minY - source.minY) * sy).rounded()
+        let width = min((frame.width * sx).rounded(), target.width)
+        let height = min((frame.height * sy).rounded(), target.height)
+        return CGRect(x: x0, y: y0, width: width, height: height)
     }
 
     /// 大小不变放到 area 正中；比 area 大的边缩到 area 那么大。
