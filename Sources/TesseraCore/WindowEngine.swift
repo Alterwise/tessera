@@ -99,8 +99,9 @@ public final class WindowEngine {
 
     /// 某个布局动作在某块屏上的目标框（辅助功能坐标），给拖拽预览用。居中、还原、换屏没有固定目标，返回 nil。
     public func previewFrame(for action: LayoutAction, on display: Display, displays: [Display]) -> CGRect? {
-        // TODO(tdd): 待实现
-        nil
+        guard let cell = action.gridCell(portrait: display.isPortrait) else { return nil }
+        let visible = CoordinateSpace(displays: displays).axRect(fromCocoa: display.visibleFrame)
+        return cell.rect(in: visible)
     }
 
     /// 把已贴靠的窗口拖走时，它应该恢复成的框（辅助功能坐标），鼠标仍在标题栏里同样的相对位置。

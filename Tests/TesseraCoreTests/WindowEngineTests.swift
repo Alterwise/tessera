@@ -173,4 +173,26 @@ struct WindowEngineTests {
         engine.perform(.bottomHalf, on: window, displays: [Screens.ultrawide])
         #expect(window.frame == CGRect(x: 0, y: 380, width: 2560, height: 700))
     }
+
+    @Test("拖拽预览框：目标在哪块屏，就按那块屏的可用区域算")
+    func previewFrameOnGivenDisplay() {
+        #expect(engine.previewFrame(for: .leftHalf, on: Screens.leftOfPrimary, displays: Screens.dual)
+                == CGRect(x: -1920, y: 30, width: 960, height: 1050))
+        #expect(engine.previewFrame(for: .topRightSixth, on: Screens.ultrawide, displays: Screens.dual)
+                == CGRect(x: 1707, y: 30, width: 853, height: 525))
+    }
+
+    @Test("拖拽预览框：居中、还原、换屏没有固定目标")
+    func previewFrameForActionsWithoutFixedTarget() {
+        for action in [LayoutAction.center, .restore, .nextDisplay, .previousDisplay] {
+            #expect(engine.previewFrame(for: action, on: Screens.ultrawide, displays: [Screens.ultrawide]) == nil)
+        }
+    }
+
+    @Test("拖拽松手：贴到指定的那块屏，不管窗口现在在哪块屏")
+    func performOnTargetDisplay() {
+        let window = FakeWindow(CGRect(x: 100, y: 200, width: 800, height: 600))
+        engine.perform(.leftHalf, on: window, displays: Screens.dual, targetDisplay: Screens.leftOfPrimary)
+        #expect(window.frame == CGRect(x: -1920, y: 30, width: 960, height: 1050))
+    }
 }
