@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] 窗口引擎测试：主屏上左 / 右半屏的位置和大小（手算的具体数字）
 - [ ] 窗口只用屏幕可用区域，不压菜单栏和 Dock

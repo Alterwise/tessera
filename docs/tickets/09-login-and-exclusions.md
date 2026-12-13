@@ -4,7 +4,7 @@
 
 **Blocked by:** 08
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] 真机：打开开机启动后登录项里出现 Tessera
 - [ ] 真机：把某个 App 加进排除，切到它时 ⌃⌥← 交给它自己处理

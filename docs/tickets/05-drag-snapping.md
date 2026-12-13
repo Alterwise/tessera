@@ -4,7 +4,7 @@
 
 **Blocked by:** 03, 04
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] 拖拽区域测试：四个角、左右边三段、顶边、底边五段
 - [ ] 两块屏相邻的边：停在那一窄条里就算碰到边

@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] 窗口引擎测试：副屏在主屏左边、上边时的贴靠位置
 - [ ] 窗口跨两块屏时按面积大的那块算

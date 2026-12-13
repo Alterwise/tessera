@@ -4,7 +4,7 @@
 
 **Blocked by:** 全部 01–09
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] scripts/install.sh 能装能启动
 - [ ] README.md / README.en.md 写清系统要求、安装、过 Gatekeeper、授权、更新要重新授权、用法、开发

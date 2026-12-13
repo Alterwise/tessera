@@ -4,7 +4,7 @@
 
 **Blocked by:** 10
 
-**Status:** ready-for-agent
+**Status:** 发版合并到 18（作者定：新功能做完一起发）
 
 - [ ] zip 里的 App 是通用二进制、临时签名
 - [ ] Release v0.1.0 建好，zip 能下载

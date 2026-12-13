@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] 窗口引擎测试覆盖 29 个动作的目标框
 - [ ] 竖屏：三分之一 / 三分之二 / 竖条 / 六分之一改成按行切

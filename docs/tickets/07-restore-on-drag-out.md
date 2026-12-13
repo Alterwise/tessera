@@ -4,7 +4,7 @@
 
 **Blocked by:** 05
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] 窗口引擎测试：贴靠后拖走得到原大小，鼠标相对位置不变
 - [ ] 贴靠后被别的方式改过大小的，不恢复

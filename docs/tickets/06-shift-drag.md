@@ -4,7 +4,7 @@
 
 **Blocked by:** 05
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] 拖拽区域测试：⇧ 模式下六个格子、底边四段
 - [ ] 真机：显示格子线，⇧ 切换即时
