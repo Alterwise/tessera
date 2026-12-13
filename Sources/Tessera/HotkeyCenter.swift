@@ -9,7 +9,15 @@ final class HotkeyCenter {
     private var actionsByID: [UInt32: LayoutAction] = [:]
     private var handlerInstalled = false
     private var bindings: [LayoutAction: KeyCombo] = [:]
-    private(set) var isSuspended = false
+    /// 暂停快捷键的原因。有任何一个原因就暂停。
+    enum SuspendReason: Hashable {
+        /// 在设置里录新快捷键。
+        case recording
+        /// 排除的 App 在最前面，把快捷键让给它。
+        case excludedAppActive
+    }
+    private var suspendReasons: Set<SuspendReason> = []
+    var isSuspended: Bool { !suspendReasons.isEmpty }
 
     var onAction: ((LayoutAction) -> Void)?
 
@@ -22,16 +30,12 @@ final class HotkeyCenter {
         apply()
     }
 
-    /// 暂停全部快捷键（录键时、排除的 App 在最前面时）。
-    func suspend() {
-        isSuspended = true
-        unregisterAll()
-    }
-
-    func resume() {
-        guard isSuspended else { return }
-        isSuspended = false
-        apply()
+    /// 因为某个原因暂停或恢复全部快捷键。
+    func setSuspended(_ suspended: Bool, for reason: SuspendReason) {
+        let wasSuspended = isSuspended
+        if suspended { suspendReasons.insert(reason) } else { suspendReasons.remove(reason) }
+        guard wasSuspended != isSuspended else { return }
+        if isSuspended { unregisterAll() } else { apply() }
     }
 
     private func apply() {

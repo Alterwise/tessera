@@ -5,7 +5,14 @@
 #   1. 环境变量 TESSERA_SIGN_IDENTITY（证书名称或 "-"）
 #   2. 钥匙串里第一张 "Apple Development" 证书（在 Xcode → Settings → Accounts 里登录 Apple ID 领的免费证书）
 #   3. 都没有就用 ad-hoc 签名（"-"）。ad-hoc 签名每次构建都会变，装新版后要重新授权辅助功能。
+#
+# 环境变量 TESSERA_UNIVERSAL=1 时编通用二进制（Apple 芯片 + Intel），发版用。
+# 需要完整的 Xcode（设置界面用到的 SwiftUI 宏只有 Xcode 带）。
 set -euo pipefail
+
+if [[ -z "${DEVELOPER_DIR:-}" && "$(xcode-select -p)" == *CommandLineTools* && -d /Applications/Xcode.app ]]; then
+    export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+fi
 
 cd "$(dirname "$0")/.."
 ROOT=$(pwd)
@@ -13,9 +20,14 @@ APP="$ROOT/build/Tessera.app"
 VERSION=$(tr -d '[:space:]' < VERSION)
 BUILD_NUMBER=$(git rev-list --count HEAD 2>/dev/null || echo 1)
 
-echo "==> 编译（release）"
-swift build -c release --product Tessera
-BIN_DIR=$(swift build -c release --show-bin-path)
+ARCH_FLAGS=()
+if [[ "${TESSERA_UNIVERSAL:-0}" == "1" ]]; then
+    ARCH_FLAGS=(--arch arm64 --arch x86_64)
+fi
+
+echo "==> 编译（release${TESSERA_UNIVERSAL:+，通用二进制}）"
+swift build -c release --product Tessera "${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"}"
+BIN_DIR=$(swift build -c release "${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"}" --show-bin-path)
 
 echo "==> 拼装 $APP"
 rm -rf "$APP"

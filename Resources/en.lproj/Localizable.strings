@@ -15,5 +15,72 @@
 
 /* 菜单栏 */
 "menu.needsPermission" = "Accessibility Access Needed…";
+"menu.settings" = "Settings…";
 "menu.about" = "About Tessera";
 "menu.quit" = "Quit Tessera";
+
+/* 分组 */
+"group.halves" = "Halves";
+"group.quarters" = "Quarters";
+"group.thirds" = "Thirds";
+"group.twoThirds" = "Two Thirds";
+"group.fourths" = "Columns";
+"group.sixths" = "Sixths";
+"group.other" = "Other";
+"group.displays" = "Displays";
+
+/* 动作 */
+"action.leftHalf" = "Left Half";
+"action.rightHalf" = "Right Half";
+"action.topHalf" = "Top Half";
+"action.bottomHalf" = "Bottom Half";
+"action.topLeftQuarter" = "Top Left";
+"action.topRightQuarter" = "Top Right";
+"action.bottomLeftQuarter" = "Bottom Left";
+"action.bottomRightQuarter" = "Bottom Right";
+"action.leftThird" = "Left Third";
+"action.centerThird" = "Center Third";
+"action.rightThird" = "Right Third";
+"action.leftTwoThirds" = "Left Two Thirds";
+"action.centerTwoThirds" = "Center Two Thirds";
+"action.rightTwoThirds" = "Right Two Thirds";
+"action.firstFourth" = "Column 1";
+"action.secondFourth" = "Column 2";
+"action.thirdFourth" = "Column 3";
+"action.fourthFourth" = "Column 4";
+"action.topLeftSixth" = "Top Left Sixth";
+"action.topCenterSixth" = "Top Center Sixth";
+"action.topRightSixth" = "Top Right Sixth";
+"action.bottomLeftSixth" = "Bottom Left Sixth";
+"action.bottomCenterSixth" = "Bottom Center Sixth";
+"action.bottomRightSixth" = "Bottom Right Sixth";
+"action.maximize" = "Maximize";
+"action.center" = "Center";
+"action.restore" = "Restore";
+"action.nextDisplay" = "Next Display";
+"action.previousDisplay" = "Previous Display";
+
+/* 设置窗口 */
+"settings.windowTitle" = "Tessera Settings";
+"settings.tab.general" = "General";
+"settings.tab.shortcuts" = "Shortcuts";
+"settings.tab.excluded" = "Excluded Apps";
+"settings.tab.about" = "About";
+"settings.general.permission" = "Accessibility";
+"settings.general.permissionGranted" = "Accessibility access is on.";
+"settings.general.permissionMissing" = "Accessibility access is off. Shortcuts and dragging won’t work.";
+"settings.general.dragSection" = "Dragging";
+"settings.general.dragSnapping" = "Snap windows dragged to a screen edge or corner";
+"settings.general.restoreSize" = "Restore a window’s size when you drag it out of a snapped spot";
+"settings.general.dragHint" = "Hold ⇧ while dragging to snap into sixths, or into columns along the bottom edge.";
+"settings.general.startup" = "Startup";
+"settings.general.launchAtLogin" = "Open Tessera when you log in";
+"settings.general.loginNeedsApproval" = "Allow Tessera under System Settings › General › Login Items.";
+"settings.shortcuts.clear" = "Clear shortcut";
+"settings.shortcuts.recording" = "Type shortcut…";
+"settings.shortcuts.none" = "None";
+"settings.shortcuts.reset" = "Restore Defaults";
+"settings.shortcuts.conflict" = "%@ is already used by “%@”.";
+"settings.excluded.explain" = "While one of these apps is in front, Tessera leaves your shortcuts to it, and dragging its windows won’t snap them.";
+"settings.excluded.empty" = "No excluded apps";
+"settings.about.version" = "Version %@";

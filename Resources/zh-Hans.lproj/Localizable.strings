@@ -15,5 +15,72 @@
 
 /* 菜单栏 */
 "menu.needsPermission" = "需要辅助功能权限……";
+"menu.settings" = "设置…";
 "menu.about" = "关于 Tessera";
 "menu.quit" = "退出 Tessera";
+
+/* 分组 */
+"group.halves" = "半屏";
+"group.quarters" = "四分之一";
+"group.thirds" = "三分之一";
+"group.twoThirds" = "三分之二";
+"group.fourths" = "四等分竖条";
+"group.sixths" = "六分之一";
+"group.other" = "其他";
+"group.displays" = "显示器";
+
+/* 动作 */
+"action.leftHalf" = "左半屏";
+"action.rightHalf" = "右半屏";
+"action.topHalf" = "上半屏";
+"action.bottomHalf" = "下半屏";
+"action.topLeftQuarter" = "左上";
+"action.topRightQuarter" = "右上";
+"action.bottomLeftQuarter" = "左下";
+"action.bottomRightQuarter" = "右下";
+"action.leftThird" = "左三分之一";
+"action.centerThird" = "中间三分之一";
+"action.rightThird" = "右三分之一";
+"action.leftTwoThirds" = "左三分之二";
+"action.centerTwoThirds" = "中间三分之二";
+"action.rightTwoThirds" = "右三分之二";
+"action.firstFourth" = "第 1 条";
+"action.secondFourth" = "第 2 条";
+"action.thirdFourth" = "第 3 条";
+"action.fourthFourth" = "第 4 条";
+"action.topLeftSixth" = "上排左";
+"action.topCenterSixth" = "上排中";
+"action.topRightSixth" = "上排右";
+"action.bottomLeftSixth" = "下排左";
+"action.bottomCenterSixth" = "下排中";
+"action.bottomRightSixth" = "下排右";
+"action.maximize" = "最大化";
+"action.center" = "居中";
+"action.restore" = "还原";
+"action.nextDisplay" = "移到下一块屏";
+"action.previousDisplay" = "移到上一块屏";
+
+/* 设置窗口 */
+"settings.windowTitle" = "Tessera 设置";
+"settings.tab.general" = "通用";
+"settings.tab.shortcuts" = "快捷键";
+"settings.tab.excluded" = "排除的 App";
+"settings.tab.about" = "关于";
+"settings.general.permission" = "辅助功能";
+"settings.general.permissionGranted" = "辅助功能权限已打开。";
+"settings.general.permissionMissing" = "辅助功能权限没打开，快捷键和拖拽都用不了。";
+"settings.general.dragSection" = "拖拽";
+"settings.general.dragSnapping" = "把窗口拖到屏幕边缘或角落时自动贴靠";
+"settings.general.restoreSize" = "把贴靠过的窗口拖走时，恢复它原来的大小";
+"settings.general.dragHint" = "拖动时按住 ⇧，可以贴到六分之一；按住 ⇧ 拖到底边，可以贴到四等分竖条。";
+"settings.general.startup" = "启动";
+"settings.general.launchAtLogin" = "登录时打开 Tessera";
+"settings.general.loginNeedsApproval" = "还要在「系统设置 › 通用 › 登录项」里允许 Tessera。";
+"settings.shortcuts.clear" = "清空快捷键";
+"settings.shortcuts.recording" = "请按快捷键…";
+"settings.shortcuts.none" = "无";
+"settings.shortcuts.reset" = "恢复默认";
+"settings.shortcuts.conflict" = "%@ 已经给「%@」用了。";
+"settings.excluded.explain" = "这些 App 在最前面时，Tessera 会把快捷键让给它们，拖它们的窗口也不会贴靠。";
+"settings.excluded.empty" = "还没有排除的 App";
+"settings.about.version" = "版本 %@";
