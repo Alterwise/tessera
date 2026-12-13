@@ -148,3 +148,14 @@
 "settings.workspaces.remove" = "Remove";
 "settings.workspaces.appCount" = "%d apps";
 "settings.workspaces.appCountOne" = "%d app";
+
+/* 关于 */
+"settings.tab.about" = "About";
+"settings.about.version" = "Version %@";
+"settings.about.contact" = "Contact";
+"settings.about.x" = "X (Twitter)";
+"settings.about.wechat" = "WeChat";
+"settings.about.wechatHint" = "Scan with WeChat to add the author.";
+"settings.about.source" = "Source code";
+"settings.about.license" = "License";
+"settings.about.qrMissing" = "QR code coming soon";

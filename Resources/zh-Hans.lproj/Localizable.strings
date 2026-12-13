@@ -148,3 +148,14 @@
 "settings.workspaces.remove" = "移除";
 "settings.workspaces.appCount" = "%d 个 App";
 "settings.workspaces.appCountOne" = "%d 个 App";
+
+/* 关于 */
+"settings.tab.about" = "关于";
+"settings.about.version" = "版本 %@";
+"settings.about.contact" = "联系作者";
+"settings.about.x" = "X（Twitter）";
+"settings.about.wechat" = "微信";
+"settings.about.wechatHint" = "用微信扫一扫，加作者好友。";
+"settings.about.source" = "源代码";
+"settings.about.license" = "许可证";
+"settings.about.qrMissing" = "二维码稍后提供";

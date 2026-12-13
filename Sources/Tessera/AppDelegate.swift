@@ -31,6 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let statusItem = StatusItemController(permission: permission, settings: settings)
         statusItem.onShowOnboarding = { [weak self] in self?.onboarding.show() }
         statusItem.onShowSettings = { [weak self] in self?.settingsWindow.show() }
+        statusItem.onShowAbout = { [weak self] in self?.settingsWindow.show(selecting: .about) }
         statusItem.onPerform = { [weak self] owner in self?.performer.perform(owner) }
         self.statusItem = statusItem
 

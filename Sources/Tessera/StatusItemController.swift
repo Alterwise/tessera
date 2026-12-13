@@ -11,6 +11,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     var onShowOnboarding: (() -> Void)?
     var onShowSettings: (() -> Void)?
+    var onShowAbout: (() -> Void)?
     var onPerform: ((ShortcutOwner) -> Void)?
 
     init(permission: AccessibilityPermission, settings: AppSettings) {
@@ -108,18 +109,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     @objc private func showOnboarding() { onShowOnboarding?() }
     @objc private func showSettings() { onShowSettings?() }
 
-    @objc private func showAbout() {
-        NSApp.activate()
-        let link = "https://github.com/maxiaoyancn/tessera"
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.alignment = .center
-        let credits = NSAttributedString(string: "github.com/maxiaoyancn/tessera", attributes: [
-            .link: URL(string: link) as Any,
-            .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
-            .paragraphStyle: paragraph,
-        ])
-        NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
-    }
+    /// 「关于 Tessera」打开设置里的关于页：版本、作者联系方式、源代码都在那儿。
+    @objc private func showAbout() { onShowAbout?() }
 }
 
 /// 菜单项的 representedObject 要是对象，用它包一下 ShortcutOwner。

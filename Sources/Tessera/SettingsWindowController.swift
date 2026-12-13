@@ -13,13 +13,17 @@ final class SettingsWindowController {
                                   onRecordingChanged: onRecordingChanged)
     }
 
-    func show() {
+    /// 打开设置窗口；tab 不为空时切到那一页（比如菜单里的「关于 Tessera」打开关于页）。
+    func show(selecting tab: SettingsTab? = nil) {
         if window == nil {
             let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
-            Self.configure(window, context: context, selected: .general)
+            Self.configure(window, context: context, selected: tab ?? .general)
             window.center()
             self.window = window
+        } else if let tab, let tabs = window?.contentViewController as? SettingsTabViewController,
+                  let index = SettingsTab.allCases.firstIndex(of: tab) {
+            tabs.selectedTabViewItemIndex = index
         }
         NSApp.activate()
         window?.makeKeyAndOrderFront(nil)

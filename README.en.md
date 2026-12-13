@@ -249,3 +249,14 @@ git config core.hooksPath .githooks
 - `Sources/Tessera`: the menu bar app. Reading and writing windows (Accessibility API), global shortcuts (Carbon), drag monitoring, menus, settings.
 
 The requirements are in [docs/spec.md](docs/spec.md) (Chinese). Released under the [MIT](LICENSE) license.
+
+## Contact
+
+Questions, ideas, or just want to say hi? Reach me here:
+
+- X (Twitter): [@neo_yanxiao](https://x.com/neo_yanxiao)
+- WeChat: scan the QR code below
+
+<img src="Resources/wechat-qr.png" width="180" alt="The author's WeChat QR code">
+
+You can also find these in the app: menu bar icon › About Tessera.

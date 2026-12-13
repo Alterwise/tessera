@@ -47,6 +47,10 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/Tessera" "$APP/Contents/MacOS/Tessera"
 sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD_NUMBER/" Resources/Info.plist > "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+# 「关于」页上作者的微信二维码。
+if [[ -f Resources/wechat-qr.png ]]; then
+    cp Resources/wechat-qr.png "$APP/Contents/Resources/wechat-qr.png"
+fi
 for lproj in Resources/*.lproj; do
     cp -R "$lproj" "$APP/Contents/Resources/"
 done

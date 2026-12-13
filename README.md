@@ -249,3 +249,14 @@ git config core.hooksPath .githooks
 - `Sources/Tessera`：菜单栏 App。读写窗口（辅助功能接口）、全局快捷键（Carbon）、拖拽监听、菜单、设置界面。
 
 需求文档见 [docs/spec.md](docs/spec.md)，以 [MIT](LICENSE) 许可证开源。
+
+## 联系作者
+
+有问题、建议，或者只是想聊聊，欢迎找我：
+
+- X（Twitter）：[@neo_yanxiao](https://x.com/neo_yanxiao)
+- 微信：扫下面的二维码
+
+<img src="Resources/wechat-qr.png" width="180" alt="作者的微信二维码">
+
+App 里也能找到：菜单栏图标 › 关于 Tessera。

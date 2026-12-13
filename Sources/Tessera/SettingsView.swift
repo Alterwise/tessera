@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 
 /// 设置窗口的各页。窗口顶上的工具栏里一页一个图标，跟系统自带 App 的设置窗口一样。
 enum SettingsTab: String, CaseIterable {
-    case general, drag, shortcuts, custom, workspaces, excluded
+    case general, drag, shortcuts, custom, workspaces, excluded, about
 
     var title: String { L10n.text("settings.tab.\(rawValue)") }
 
@@ -17,6 +17,7 @@ enum SettingsTab: String, CaseIterable {
         case .custom: return "rectangle.split.3x3"
         case .workspaces: return "rectangle.3.group"
         case .excluded: return "nosign"
+        case .about: return "info.circle"
         }
     }
 
@@ -29,6 +30,7 @@ enum SettingsTab: String, CaseIterable {
         case .custom: return NSSize(width: 680, height: 520)
         case .workspaces: return NSSize(width: 680, height: 520)
         case .excluded: return NSSize(width: 680, height: 420)
+        case .about: return NSSize(width: 680, height: 620)
         }
     }
 }
@@ -69,6 +71,8 @@ struct SettingsPane: View {
                                initialSelection: settings.workspaces.first?.id)
         case .excluded:
             ExcludedAppsSettings(settings: settings)
+        case .about:
+            AboutSettings()
         }
     }
 }
@@ -368,5 +372,102 @@ private struct AppRow: View {
             }
         }
         .padding(.vertical, 2)
+    }
+}
+
+// MARK: - 关于
+
+/// 关于：图标、版本，作者的联系方式（X 主页、微信二维码），源代码和许可证。
+private struct AboutSettings: View {
+    var body: some View {
+        Form {
+            Section {
+                VStack(spacing: 6) {
+                    Image(nsImage: NSApp.applicationIconImage ?? NSImage())
+                        .resizable()
+                        .frame(width: 88, height: 88)
+                    Text("Tessera")
+                        .font(.title2.weight(.semibold))
+                    Text(L10n.format("settings.about.version", AppInfo.version))
+                        .foregroundStyle(.secondary)
+                    Text(L10n.text("onboarding.subtitle"))
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 2)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 10)
+            }
+
+            Section(L10n.text("settings.about.contact")) {
+                LabeledContent(L10n.text("settings.about.x")) {
+                    Link(AuthorContact.xHandle, destination: AuthorContact.xURL)
+                }
+                LabeledContent {
+                    WeChatQRCode()
+                } label: {
+                    SettingLabel(title: L10n.text("settings.about.wechat"), detail: L10n.text("settings.about.wechatHint"))
+                }
+            }
+
+            Section {
+                LabeledContent(L10n.text("settings.about.source")) {
+                    Link("github.com/maxiaoyancn/tessera", destination: AuthorContact.repositoryURL)
+                }
+                LabeledContent(L10n.text("settings.about.license"), value: "MIT")
+            } footer: {
+                SettingFooter(text: AppInfo.copyright)
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+/// 作者的联系方式和项目主页。
+enum AuthorContact {
+    static let xHandle = "@neo_yanxiao"
+    static let xURL = URL(string: "https://x.com/neo_yanxiao")!
+    static let repositoryURL = URL(string: "https://github.com/maxiaoyancn/tessera")!
+}
+
+/// 微信二维码：图片打包在 App 里（Resources/wechat-qr.png），白底圆角，深色模式下也扫得出来。
+private struct WeChatQRCode: View {
+    var body: some View {
+        if let url = Bundle.main.url(forResource: "wechat-qr", withExtension: "png"), let image = NSImage(contentsOf: url) {
+            Image(nsImage: image)
+                .resizable()
+                .interpolation(.none)
+                .aspectRatio(contentMode: .fit)
+                .frame(width: 132, height: 132)
+                .padding(6)
+                .background(RoundedRectangle(cornerRadius: 8).fill(.white))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(nsColor: .separatorColor)))
+                .padding(.vertical, 4)
+        } else {
+            VStack(spacing: 6) {
+                Image(systemName: "qrcode")
+                    .font(.system(size: 40, weight: .light))
+                Text(L10n.text("settings.about.qrMissing"))
+                    .font(.caption)
+            }
+            .foregroundStyle(.secondary)
+            .frame(width: 144, height: 144)
+            .background(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(nsColor: .separatorColor),
+                                                                       style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+            .padding(.vertical, 4)
+        }
+    }
+}
+
+enum AppInfo {
+    static var version: String {
+        let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0"
+        return "\(short) (\(build))"
+    }
+
+    static var copyright: String {
+        Bundle.main.object(forInfoDictionaryKey: "NSHumanReadableCopyright") as? String ?? "© maxiaoyancn"
     }
 }
