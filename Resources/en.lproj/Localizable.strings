@@ -126,3 +126,15 @@
 "settings.workspaces.mainDisplay" = "Main display";
 "settings.workspaces.missingLayout" = "(Deleted layout)";
 "settings.workspaces.region" = "Area %d%%, %d%%, %d×%d%%";
+"settings.backup.section" = "Backup";
+"settings.backup.export" = "Export Settings…";
+"settings.backup.import" = "Import Settings…";
+"settings.backup.hint" = "Saves shortcuts, custom layouts, app workspaces, excluded apps and the other settings to a JSON file you can import on another Mac.";
+"settings.backup.exportFailed" = "Couldn’t export the settings";
+"settings.backup.importFailed" = "Couldn’t import the settings";
+"settings.backup.unreadable" = "This file isn’t a Tessera settings file, or it’s damaged.";
+"settings.backup.unsupported" = "This file was saved by a newer version of Tessera (format %d). Update Tessera and try again.";
+"settings.backup.confirmTitle" = "Replace your current settings?";
+"settings.backup.confirmText" = "All shortcuts, custom layouts, app workspaces and other settings will be replaced by the ones in the file.";
+"settings.backup.confirmImport" = "Import";
+"settings.backup.cancel" = "Cancel";

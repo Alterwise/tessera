@@ -126,3 +126,15 @@
 "settings.workspaces.mainDisplay" = "主屏";
 "settings.workspaces.missingLayout" = "（布局已删除）";
 "settings.workspaces.region" = "区域 %d%%，%d%%，%d×%d%%";
+"settings.backup.section" = "备份";
+"settings.backup.export" = "导出设置…";
+"settings.backup.import" = "导入设置…";
+"settings.backup.hint" = "把快捷键、自定义布局、App 组合、排除的 App 和其他设置存成一个 JSON 文件，可以在别的 Mac 上导入。";
+"settings.backup.exportFailed" = "导出设置失败";
+"settings.backup.importFailed" = "导入设置失败";
+"settings.backup.unreadable" = "这个文件不是 Tessera 的设置文件，或者已经损坏。";
+"settings.backup.unsupported" = "这个文件是更新版本的 Tessera 存的（格式 %d），先更新 Tessera 再导入。";
+"settings.backup.confirmTitle" = "用文件里的设置替换现在的设置？";
+"settings.backup.confirmText" = "现在的快捷键、自定义布局、App 组合和其他设置都会被文件里的替换掉。";
+"settings.backup.confirmImport" = "导入";
+"settings.backup.cancel" = "取消";

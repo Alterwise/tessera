@@ -132,6 +132,34 @@ final class AppSettings {
         workspaces = WorkspaceStorage.load(from: defaults)
     }
 
+    /// 导出用：现在的全部设置。
+    var archive: SettingsArchive {
+        SettingsArchive(
+            preferences: Preferences(
+                dragSnappingEnabled: dragSnappingEnabled, restoreSizeOnDragOut: restoreSizeOnDragOut,
+                edgeSwitchEnabled: edgeSwitchEnabled, gap: gap, dragEdgeThickness: dragEdgeThickness,
+                previewColorHex: previewColorHex, previewOpacity: previewOpacity, dragModifier: dragModifier,
+                excludedBundleIDs: excludedBundleIDs),
+            shortcuts: shortcuts, customLayouts: customLayouts, workspaces: workspaces)
+    }
+
+    /// 导入：用文件里的设置覆盖现在的。
+    func apply(_ archive: SettingsArchive) {
+        let p = archive.preferences
+        dragSnappingEnabled = p.dragSnappingEnabled
+        restoreSizeOnDragOut = p.restoreSizeOnDragOut
+        edgeSwitchEnabled = p.edgeSwitchEnabled
+        gap = min(max(p.gap, 0), 40)
+        dragEdgeThickness = min(max(p.dragEdgeThickness, 4), 24)
+        previewColorHex = p.previewColorHex
+        previewOpacity = min(max(p.previewOpacity, 0.1), 0.6)
+        dragModifier = p.dragModifier
+        excludedBundleIDs = p.excludedBundleIDs
+        customLayouts = archive.customLayouts
+        workspaces = archive.workspaces
+        shortcuts = archive.shortcuts
+    }
+
     func isExcluded(_ bundleIdentifier: String?) -> Bool {
         guard let bundleIdentifier else { return false }
         return excludedBundleIDs.contains(bundleIdentifier)

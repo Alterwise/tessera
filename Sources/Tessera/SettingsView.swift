@@ -102,6 +102,19 @@ private struct GeneralSettings: View {
             } header: {
                 Text(L10n.text("settings.general.startup"))
             }
+
+            Section {
+                HStack {
+                    Button(L10n.text("settings.backup.export")) { SettingsBackup.export(settings) }
+                    Button(L10n.text("settings.backup.import")) { SettingsBackup.importInto(settings) }
+                }
+                Text(L10n.text("settings.backup.hint"))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } header: {
+                Text(L10n.text("settings.backup.section"))
+            }
         }
         .formStyle(.grouped)
     }
