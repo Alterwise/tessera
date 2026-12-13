@@ -3,6 +3,9 @@
 # 先跑单测和个人信息检查，再 push，最后用 gh 建 GitHub Release（标签 v<版本号>）并上传 zip。
 #
 # 发版说明写在 docs/release-notes/v<版本号>.md，没有就用通用的安装说明。
+#
+# TESSERA_REUSE_BUILD=1：不重新构建，直接打包 build/Tessera.app（要求它是当前提交构建的通用二进制）。
+# 用于「先装上自测、自测通过再发同一个包」，这样自测时授过权的那份 App 和发出去的是同一份。
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -27,8 +30,16 @@ echo "==> 单测"
 DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer} \
     swift test --scratch-path .build-xcode
 
-echo "==> 构建通用二进制"
-TESSERA_UNIVERSAL=1 ./scripts/build-app.sh
+BUILD_NUMBER=$(git rev-list --count HEAD)
+if [[ "${TESSERA_REUSE_BUILD:-0}" == "1" ]]; then
+    BUILT=$(defaults read "$PWD/build/Tessera.app/Contents/Info.plist" CFBundleVersion 2>/dev/null || echo none)
+    [[ "$BUILT" == "$BUILD_NUMBER" ]] || { echo "build/Tessera.app 不是当前提交构建的（构建号 $BUILT，应为 $BUILD_NUMBER）"; exit 1; }
+    echo "==> 复用 build/Tessera.app（构建号 $BUILT）"
+else
+    echo "==> 构建通用二进制"
+    TESSERA_UNIVERSAL=1 ./scripts/build-app.sh
+fi
+codesign --verify --strict build/Tessera.app
 ARCHS=$(lipo -archs build/Tessera.app/Contents/MacOS/Tessera)
 [[ "$ARCHS" == *arm64* && "$ARCHS" == *x86_64* ]] || { echo "不是通用二进制：$ARCHS"; exit 1; }
 
