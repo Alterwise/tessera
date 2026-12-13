@@ -2,11 +2,11 @@
 "onboarding.windowTitle" = "Welcome to Tessera";
 "onboarding.title" = "Tessera";
 "onboarding.subtitle" = "Snap windows into place with the keyboard or by dragging.";
-"onboarding.why" = "To move and resize other apps’ windows, Tessera needs Accessibility access. macOS only lets you turn this on yourself, in System Settings.";
+"onboarding.why" = "To move and resize other apps’ windows, Tessera needs permission to control your Mac. macOS only lets you turn this on yourself, in System Settings.";
 "onboarding.step1" = "Click “Open System Settings” below.";
-"onboarding.step2" = "Under Privacy & Security › Accessibility, turn on Tessera. If it isn’t in the list, click + and pick Tessera from Applications.";
+"onboarding.step2" = "Under Privacy & Security › Device Control and Data Access (called Accessibility before macOS 27), turn on Tessera. If it isn’t in the list, click + and pick Tessera from Applications.";
 "onboarding.step3" = "Come back here. This window updates by itself once access is on.";
-"onboarding.waiting" = "Waiting for Accessibility access…";
+"onboarding.waiting" = "Waiting for permission…";
 "onboarding.ready" = "All set";
 "onboarding.readyDetail" = "Tessera lives in the menu bar. Try ⌃⌥← to put the front window on the left half of the screen.";
 "onboarding.done" = "Done";
@@ -14,7 +14,7 @@
 "onboarding.openSettings" = "Open System Settings";
 
 /* 菜单栏 */
-"menu.needsPermission" = "Accessibility Access Needed…";
+"menu.needsPermission" = "Permission Needed…";
 "menu.settings" = "Settings…";
 "menu.about" = "About Tessera";
 "menu.quit" = "Quit Tessera";
@@ -66,9 +66,9 @@
 "settings.tab.shortcuts" = "Shortcuts";
 "settings.tab.excluded" = "Excluded Apps";
 "settings.tab.about" = "About";
-"settings.general.permission" = "Accessibility";
-"settings.general.permissionGranted" = "Accessibility access is on.";
-"settings.general.permissionMissing" = "Accessibility access is off. Shortcuts and dragging won’t work.";
+"settings.general.permission" = "Permission";
+"settings.general.permissionGranted" = "Tessera is allowed to control windows.";
+"settings.general.permissionMissing" = "Tessera isn’t allowed to control windows yet, so shortcuts and dragging won’t work.";
 "settings.general.dragSection" = "Dragging";
 "settings.general.dragSnapping" = "Snap windows dragged to a screen edge or corner";
 "settings.general.restoreSize" = "Restore a window’s size when you drag it out of a snapped spot";

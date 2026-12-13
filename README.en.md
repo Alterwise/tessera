@@ -23,20 +23,20 @@ Tessera is a small macOS menu bar app that snaps windows into halves, quarters, 
      ```bash
      xattr -dr com.apple.quarantine /Applications/Tessera.app
      ```
-3. Turn on Accessibility access as described below.
+3. Give Tessera permission as described below.
 
 ### Updating
 
-Download the new zip, quit Tessera, replace the old `Tessera.app` in Applications with the new one, then **grant Accessibility access again**: in System Settings › Privacy & Security › Accessibility, select the old Tessera, click “−”, then open the new version and add it when asked.
+Download the new zip, quit Tessera, replace the old `Tessera.app` in Applications with the new one, then **grant permission again**: in System Settings › Privacy & Security › Device Control and Data Access (called Accessibility before macOS 27), select the old Tessera, click “−”, then open the new version and add it when asked.
 
 Why every time: release builds are signed ad hoc rather than with a paid developer certificate. Each version has a different signature, so macOS treats it as a different app and the old permission doesn't carry over.
 
-## Grant Accessibility access
+## Grant permission
 
-Tessera needs Accessibility access to move and resize other apps' windows. Only you can turn it on, in System Settings:
+Tessera needs permission to control your Mac to move and resize other apps' windows. Only you can turn it on, in System Settings:
 
 1. The first time you open Tessera, a window explains this. Click “Open System Settings”.
-2. Under Privacy & Security › Accessibility, turn on Tessera. If it isn't listed, click + and choose Tessera in Applications.
+2. Under Privacy & Security › Device Control and Data Access (called Accessibility before macOS 27), turn on Tessera. If it isn't listed, click + and choose Tessera in Applications.
 3. Go back to the window. It changes to “All set” by itself; no restart needed.
 
 ## Usage
@@ -107,7 +107,7 @@ Common commands:
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --scratch-path .build-xcode
 
 # Build and install into /Applications (this Mac's architecture only, ad hoc signed;
-# grant Accessibility access again afterwards)
+# grant permission again afterwards)
 ./scripts/install.sh
 
 # Build only; the app ends up in build/Tessera.app

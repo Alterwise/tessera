@@ -23,20 +23,20 @@ Tessera 是一个 macOS 菜单栏小工具，用快捷键或拖拽，把窗口�
      ```bash
      xattr -dr com.apple.quarantine /Applications/Tessera.app
      ```
-3. 按下面「授予辅助功能权限」打开权限。
+3. 按下面「授予权限」打开权限。
 
 ### 更新
 
-下载新版的 zip，退出 Tessera，用新的 `Tessera.app` 替换「应用程序」里的旧版，然后**重新授权一次辅助功能**：到「系统设置 → 隐私与安全性 → 辅助功能」，选中旧的 Tessera 点「−」删掉，再打开新版，按提示重新加上。
+下载新版的 zip，退出 Tessera，用新的 `Tessera.app` 替换「应用程序」里的旧版，然后**重新授权一次**：到系统设置的「隐私与安全 → 设备控制和数据访问」（macOS 27 以前叫「隐私与安全性 → 辅助功能」），选中旧的 Tessera 点「−」删掉，再打开新版，按提示重新加上。
 
 为什么每次都要重新授权：Release 包用的是临时签名（ad-hoc），不是付费开发者证书。每个版本的签名都不一样，系统会把新版当成另一个 App，旧的授权对它不算数。
 
-## 授予辅助功能权限
+## 授予权限
 
-Tessera 要移动、缩放其他 App 的窗口，必须有「辅助功能」权限。这个权限只能你自己在系统设置里打开：
+Tessera 要移动、缩放其他 App 的窗口，需要你允许它控制电脑。这个权限只能你自己在系统设置里打开：
 
 1. 第一次打开 Tessera 会弹出说明窗口，点「打开系统设置」；
-2. 在「隐私与安全性 → 辅助功能」里打开 Tessera 的开关（列表里没有就点「+」，在「应用程序」里选 Tessera）；
+2. 在「隐私与安全 → 设备控制和数据访问」（macOS 27 以前叫「隐私与安全性 → 辅助功能」）里打开 Tessera 的开关（列表里没有就点「+」，在「应用程序」里选 Tessera）；
 3. 回到说明窗口，它会自己变成「准备好了」，不用重启。
 
 ## 用法
@@ -106,7 +106,7 @@ sudo /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -license acce
 # 跑单测（用 Xcode 的工具链，不改系统默认的开发工具路径）
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --scratch-path .build-xcode
 
-# 构建并装进 /Applications（只编本机芯片，临时签名，装完要重新授权辅助功能）
+# 构建并装进 /Applications（只编本机芯片，临时签名，装完要重新授权）
 ./scripts/install.sh
 
 # 只构建不安装，产物在 build/Tessera.app

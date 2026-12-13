@@ -2,11 +2,11 @@
 "onboarding.windowTitle" = "欢迎使用 Tessera";
 "onboarding.title" = "Tessera";
 "onboarding.subtitle" = "用快捷键或拖拽，把窗口摆到该在的位置。";
-"onboarding.why" = "Tessera 要挪动、缩放其他 App 的窗口，需要「辅助功能」权限。这个权限只能你自己在系统设置里打开。";
+"onboarding.why" = "Tessera 要挪动、缩放其他 App 的窗口，需要你允许它控制电脑。这个权限只能你自己在系统设置里打开。";
 "onboarding.step1" = "点下面的「打开系统设置」。";
-"onboarding.step2" = "在「隐私与安全性 › 辅助功能」里打开 Tessera 的开关。列表里没有的话，点「+」，在「应用程序」里选 Tessera。";
+"onboarding.step2" = "在「隐私与安全 › 设备控制和数据访问」里打开 Tessera 的开关（macOS 27 以前叫「隐私与安全性 › 辅助功能」）。列表里没有的话，点「+」，在「应用程序」里选 Tessera。";
 "onboarding.step3" = "回到这里，权限打开后这个窗口会自己更新。";
-"onboarding.waiting" = "正在等待辅助功能权限……";
+"onboarding.waiting" = "正在等待授权……";
 "onboarding.ready" = "准备好了";
 "onboarding.readyDetail" = "Tessera 在菜单栏里运行。试试按 ⌃⌥←，把最前面的窗口放到左半屏。";
 "onboarding.done" = "完成";
@@ -14,7 +14,7 @@
 "onboarding.openSettings" = "打开系统设置";
 
 /* 菜单栏 */
-"menu.needsPermission" = "需要辅助功能权限……";
+"menu.needsPermission" = "需要授权……";
 "menu.settings" = "设置…";
 "menu.about" = "关于 Tessera";
 "menu.quit" = "退出 Tessera";
@@ -66,9 +66,9 @@
 "settings.tab.shortcuts" = "快捷键";
 "settings.tab.excluded" = "排除的 App";
 "settings.tab.about" = "关于";
-"settings.general.permission" = "辅助功能";
-"settings.general.permissionGranted" = "辅助功能权限已打开。";
-"settings.general.permissionMissing" = "辅助功能权限没打开，快捷键和拖拽都用不了。";
+"settings.general.permission" = "权限";
+"settings.general.permissionGranted" = "已允许 Tessera 控制窗口。";
+"settings.general.permissionMissing" = "还没允许 Tessera 控制窗口，快捷键和拖拽都用不了。";
 "settings.general.dragSection" = "拖拽";
 "settings.general.dragSnapping" = "把窗口拖到屏幕边缘或角落时自动贴靠";
 "settings.general.restoreSize" = "把贴靠过的窗口拖走时，恢复它原来的大小";
