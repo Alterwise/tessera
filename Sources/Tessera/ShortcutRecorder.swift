@@ -47,6 +47,9 @@ struct ShortcutRecorder: View {
     }
 
     private func startRecording() {
+        // 同一时间只让一个格子录：开始录这个时，先停掉正在录的那个。
+        RecorderSlot.stopCurrent?()
+        RecorderSlot.stopCurrent = stopRecording
         isRecording = true
         onRecordingChanged(true)
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
@@ -56,7 +59,10 @@ struct ShortcutRecorder: View {
     }
 
     private func stopRecording() {
-        if let monitor { NSEvent.removeMonitor(monitor) }
+        if let monitor {
+            NSEvent.removeMonitor(monitor)
+            RecorderSlot.stopCurrent = nil
+        }
         monitor = nil
         if isRecording {
             isRecording = false
@@ -83,4 +89,10 @@ struct ShortcutRecorder: View {
         onRecord(KeyCombo(keyCode: event.keyCode, modifiers: modifiers))
         stopRecording()
     }
+}
+
+/// 记住正在录的那个格子怎么停。
+@MainActor
+private enum RecorderSlot {
+    static var stopCurrent: (() -> Void)?
 }

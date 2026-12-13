@@ -68,6 +68,8 @@ private struct GeneralSettings: View {
             Section {
                 Toggle(L10n.text("settings.general.launchAtLogin"), isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, newValue in
+                        // 失败后把开关拨回去也会触发这里，状态已经一致就不再调系统接口，免得盖掉真正的错误。
+                        guard newValue != LoginItem.isEnabled else { return }
                         do {
                             try LoginItem.setEnabled(newValue)
                             loginError = LoginItem.needsApproval ? L10n.text("settings.general.loginNeedsApproval") : nil
