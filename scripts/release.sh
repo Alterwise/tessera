@@ -1,0 +1,61 @@
+#!/bin/bash
+# 发版：按 VERSION 文件的版本号，编通用二进制（Apple 芯片 + Intel）、临时签名、打 zip，
+# 先跑单测和个人信息检查，再 push，最后用 gh 建 GitHub Release（标签 v<版本号>）并上传 zip。
+#
+# 发版说明写在 docs/release-notes/v<版本号>.md，没有就用通用的安装说明。
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+VERSION=$(tr -d '[:space:]' < VERSION)
+TAG="v$VERSION"
+ZIP="build/Tessera-$VERSION.zip"
+NOTES="docs/release-notes/$TAG.md"
+
+if [[ -n "$(git status --porcelain)" ]]; then
+    echo "有没提交的改动，先提交再发版。"
+    exit 1
+fi
+if gh release view "$TAG" >/dev/null 2>&1; then
+    echo "Release $TAG 已经存在。要发新版先改 VERSION。"
+    exit 1
+fi
+
+echo "==> 个人信息检查"
+./scripts/check-privacy.sh
+
+echo "==> 单测"
+DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer} \
+    swift test --scratch-path .build-xcode
+
+echo "==> 构建通用二进制"
+TESSERA_UNIVERSAL=1 ./scripts/build-app.sh
+ARCHS=$(lipo -archs build/Tessera.app/Contents/MacOS/Tessera)
+[[ "$ARCHS" == *arm64* && "$ARCHS" == *x86_64* ]] || { echo "不是通用二进制：$ARCHS"; exit 1; }
+
+echo "==> 打包 $ZIP"
+rm -f "$ZIP"
+ditto -c -k --sequesterRsrc --keepParent build/Tessera.app "$ZIP"
+shasum -a 256 "$ZIP"
+
+echo "==> push"
+git push origin HEAD
+
+if [[ ! -f "$NOTES" ]]; then
+    NOTES=$(mktemp)
+    trap 'rm -f "$NOTES"' EXIT
+    cat > "$NOTES" <<NOTES_EOF
+Tessera $VERSION
+
+下载 Tessera-$VERSION.zip，解压后把 Tessera.app 拖进「应用程序」。第一次打开如果被系统拦住，到「系统设置 → 隐私与安全性」点「仍要打开」，或者运行 \`xattr -dr com.apple.quarantine /Applications/Tessera.app\`。然后按提示打开辅助功能权限。
+
+从旧版更新：先到「系统设置 → 隐私与安全性 → 辅助功能」把旧的 Tessera 删掉，再打开新版重新加上。
+
+Download Tessera-$VERSION.zip, unzip it and move Tessera.app to Applications. If macOS blocks it the first time, click “Open Anyway” in System Settings › Privacy & Security, or run \`xattr -dr com.apple.quarantine /Applications/Tessera.app\`. Then turn on Accessibility access when asked.
+
+Updating: remove the old Tessera from System Settings › Privacy & Security › Accessibility first, then open the new version and add it again.
+NOTES_EOF
+fi
+
+echo "==> 建 GitHub Release $TAG"
+gh release create "$TAG" "$ZIP" --title "Tessera $VERSION" --notes-file "$NOTES" --target "$(git rev-parse HEAD)"
+echo "==> 完成"
