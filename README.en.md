@@ -145,12 +145,12 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --scratch-pa
 # Build and install into /Applications (this Mac's architecture only, ad hoc signed)
 ./scripts/install.sh
 
-# Build only; the app ends up in build/Tessera.app
+# Build only; the app ends up in build/app.noindex/Tessera.app
 ./scripts/build-app.sh
 
 # Regenerate the README images (settings screenshots are rendered off screen with sample data; no screen recording permission needed)
-build/Tessera.app/Contents/MacOS/Tessera --readme-images docs/images -AppleLanguages '(en)'
-build/Tessera.app/Contents/MacOS/Tessera --readme-images docs/images -AppleLanguages '(zh-Hans)'
+build/app.noindex/Tessera.app/Contents/MacOS/Tessera --readme-images docs/images -AppleLanguages '(en)'
+build/app.noindex/Tessera.app/Contents/MacOS/Tessera --readme-images docs/images -AppleLanguages '(zh-Hans)'
 
 # Release: build a universal binary for the version in VERSION, zip it, create a GitHub release
 ./scripts/release.sh

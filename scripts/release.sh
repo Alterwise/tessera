@@ -4,7 +4,7 @@
 #
 # 发版说明写在 docs/release-notes/v<版本号>.md，没有就用通用的安装说明。
 #
-# TESSERA_REUSE_BUILD=1：不重新构建，直接打包 build/Tessera.app（要求它是当前提交构建的通用二进制）。
+# TESSERA_REUSE_BUILD=1：不重新构建，直接打包 build/app.noindex/Tessera.app（要求它是当前提交构建的通用二进制）。
 # 用于「先装上自测、自测通过再发同一个包」，这样自测时授过权的那份 App 和发出去的是同一份。
 set -euo pipefail
 
@@ -32,20 +32,20 @@ DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer} \
 
 BUILD_NUMBER=$(git rev-list --count HEAD)
 if [[ "${TESSERA_REUSE_BUILD:-0}" == "1" ]]; then
-    BUILT=$(defaults read "$PWD/build/Tessera.app/Contents/Info.plist" CFBundleVersion 2>/dev/null || echo none)
-    [[ "$BUILT" == "$BUILD_NUMBER" ]] || { echo "build/Tessera.app 不是当前提交构建的（构建号 ${BUILT}，应为 ${BUILD_NUMBER}）"; exit 1; }
-    echo "==> 复用 build/Tessera.app（构建号 ${BUILT}）"
+    BUILT=$(defaults read "$PWD/build/app.noindex/Tessera.app/Contents/Info.plist" CFBundleVersion 2>/dev/null || echo none)
+    [[ "$BUILT" == "$BUILD_NUMBER" ]] || { echo "build/app.noindex/Tessera.app 不是当前提交构建的（构建号 ${BUILT}，应为 ${BUILD_NUMBER}）"; exit 1; }
+    echo "==> 复用 build/app.noindex/Tessera.app（构建号 ${BUILT}）"
 else
     echo "==> 构建通用二进制"
     TESSERA_UNIVERSAL=1 ./scripts/build-app.sh
 fi
-codesign --verify --strict build/Tessera.app
-ARCHS=$(lipo -archs build/Tessera.app/Contents/MacOS/Tessera)
+codesign --verify --strict build/app.noindex/Tessera.app
+ARCHS=$(lipo -archs build/app.noindex/Tessera.app/Contents/MacOS/Tessera)
 [[ "$ARCHS" == *arm64* && "$ARCHS" == *x86_64* ]] || { echo "不是通用二进制：$ARCHS"; exit 1; }
 
 echo "==> 打包 $ZIP"
 rm -f "$ZIP"
-ditto -c -k --sequesterRsrc --keepParent build/Tessera.app "$ZIP"
+ditto -c -k --sequesterRsrc --keepParent build/app.noindex/Tessera.app "$ZIP"
 shasum -a 256 "$ZIP"
 
 echo "==> push"

@@ -1,5 +1,8 @@
 #!/bin/bash
-# 编译 Tessera 并拼成 build/Tessera.app，然后用临时签名（ad-hoc）签名。
+# 编译 Tessera 并拼成 build/app.noindex/Tessera.app，然后用临时签名（ad-hoc）签名。
+#
+# 产物放在以 .noindex 结尾的目录里：Spotlight 不收录这种目录，
+# 本机搜 Tessera 时只会出现「应用程序」里装的那份，不会多出一份构建产物。
 #
 # 临时签名的「签名指纹」每次构建都不一样。默认情况下 macOS 记授权时认的就是这个指纹，
 # 每装一个新版都得重新授权。所以这里给签名写上固定的「指定要求」（designated requirement）：
@@ -17,7 +20,8 @@ fi
 
 cd "$(dirname "$0")/.."
 ROOT=$(pwd)
-APP="$ROOT/build/Tessera.app"
+APP="$ROOT/build/app.noindex/Tessera.app"
+LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 VERSION=$(tr -d '[:space:]' < VERSION)
 BUILD_NUMBER=$(git rev-list --count HEAD 2>/dev/null || echo 1)
 
@@ -30,7 +34,14 @@ echo "==> 编译（release${TESSERA_UNIVERSAL:+，通用二进制}）"
 swift build -c release --product Tessera "${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"}"
 BIN_DIR=$(swift build -c release "${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"}" --show-bin-path)
 
+# 旧版脚本把产物放在 build/Tessera.app，那份会被 Spotlight 收录、被系统登记成一个 App，清掉。
+if [[ -d "$ROOT/build/Tessera.app" ]]; then
+    "$LSREGISTER" -u "$ROOT/build/Tessera.app" 2>/dev/null || true
+    rm -rf "$ROOT/build/Tessera.app"
+fi
+
 echo "==> 拼装 $APP"
+"$LSREGISTER" -u "$APP" 2>/dev/null || true
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/Tessera" "$APP/Contents/MacOS/Tessera"

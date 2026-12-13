@@ -14,7 +14,7 @@ fi
 
 echo "==> 安装到 $TARGET"
 rm -rf "$TARGET"
-ditto build/Tessera.app "$TARGET"
+ditto build/app.noindex/Tessera.app "$TARGET"
 
 echo "==> 启动"
 open "$TARGET"

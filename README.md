@@ -145,12 +145,12 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --scratch-pa
 # 构建并装进 /Applications（只编本机芯片，临时签名）
 ./scripts/install.sh
 
-# 只构建不安装，产物在 build/Tessera.app
+# 只构建不安装，产物在 build/app.noindex/Tessera.app
 ./scripts/build-app.sh
 
 # 重新生成 README 里的图（设置截图用示例数据离屏渲染，不需要录屏权限）
-build/Tessera.app/Contents/MacOS/Tessera --readme-images docs/images -AppleLanguages '(zh-Hans)'
-build/Tessera.app/Contents/MacOS/Tessera --readme-images docs/images -AppleLanguages '(en)'
+build/app.noindex/Tessera.app/Contents/MacOS/Tessera --readme-images docs/images -AppleLanguages '(zh-Hans)'
+build/app.noindex/Tessera.app/Contents/MacOS/Tessera --readme-images docs/images -AppleLanguages '(en)'
 
 # 发版：按 VERSION 文件的版本号编通用二进制、打 zip、建 GitHub Release
 ./scripts/release.sh
