@@ -69,6 +69,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// 把设置里和窗口引擎有关的项同步给引擎。
     private func applyEngineSettings() {
         engine.edgeSwitchEnabled = settings.edgeSwitchEnabled
+        engine.gap = CGFloat(settings.gap)
     }
 
     private func updateExclusion() {

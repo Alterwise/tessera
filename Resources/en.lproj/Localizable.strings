@@ -87,3 +87,14 @@
 "settings.general.shortcutsSection" = "Shortcuts";
 "settings.general.edgeSwitch" = "Push snapped windows to the next display";
 "settings.general.edgeSwitchHint" = "When a window already fills a layout at a screen edge, pressing the same shortcut again moves it to the display on that side, mirrored. For example, Left Half again moves it to the right half of the display on the left.";
+"settings.tab.drag" = "Dragging";
+"settings.general.layoutSection" = "Layout";
+"settings.general.gap" = "Gap between windows";
+"settings.points" = "%d pt";
+"settings.drag.modifier" = "Snap only while holding";
+"settings.drag.modifier.none" = "Nothing (always snap)";
+"settings.drag.edgeThickness" = "Edge sensitivity";
+"settings.drag.followAccent" = "Use the system accent color";
+"settings.drag.color" = "Preview color";
+"settings.drag.opacity" = "Preview opacity";
+"settings.drag.lookSection" = "Preview";

@@ -13,6 +13,8 @@ struct SettingsView: View {
         TabView {
             GeneralSettings(settings: settings, permission: permission)
                 .tabItem { Label(L10n.text("settings.tab.general"), systemImage: "gearshape") }
+            DragSettings(settings: settings)
+                .tabItem { Label(L10n.text("settings.tab.drag"), systemImage: "hand.draw") }
             ShortcutSettings(settings: settings, onRecordingChanged: onRecordingChanged)
                 .tabItem { Label(L10n.text("settings.tab.shortcuts"), systemImage: "keyboard") }
             ExcludedAppsSettings(settings: settings)
@@ -20,7 +22,7 @@ struct SettingsView: View {
             AboutSettings()
                 .tabItem { Label(L10n.text("settings.tab.about"), systemImage: "info.circle") }
         }
-        .frame(width: 560, height: 520)
+        .frame(width: 620, height: 560)
     }
 }
 
@@ -64,15 +66,16 @@ private struct GeneralSettings: View {
             }
 
             Section {
-                Toggle(L10n.text("settings.general.dragSnapping"), isOn: $settings.dragSnappingEnabled)
-                Toggle(L10n.text("settings.general.restoreSize"), isOn: $settings.restoreSizeOnDragOut)
-                    .disabled(!settings.dragSnappingEnabled)
-                Text(L10n.text("settings.general.dragHint"))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                LabeledContent(L10n.text("settings.general.gap")) {
+                    HStack {
+                        Slider(value: $settings.gap, in: 0...40, step: 1)
+                        Text(L10n.format("settings.points", Int(settings.gap)))
+                            .monospacedDigit()
+                            .frame(width: 48, alignment: .trailing)
+                    }
+                }
             } header: {
-                Text(L10n.text("settings.general.dragSection"))
+                Text(L10n.text("settings.general.layoutSection"))
             }
 
             Section {
@@ -96,6 +99,80 @@ private struct GeneralSettings: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+// MARK: - 拖拽
+
+private struct DragSettings: View {
+    @Bindable var settings: AppSettings
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle(L10n.text("settings.general.dragSnapping"), isOn: $settings.dragSnappingEnabled)
+                Toggle(L10n.text("settings.general.restoreSize"), isOn: $settings.restoreSizeOnDragOut)
+                    .disabled(!settings.dragSnappingEnabled)
+                Picker(L10n.text("settings.drag.modifier"), selection: $settings.dragModifier) {
+                    Text(L10n.text("settings.drag.modifier.none")).tag(DragModifier.none)
+                    Text("⌥ Option").tag(DragModifier.option)
+                    Text("⌃ Control").tag(DragModifier.control)
+                    Text("⌘ Command").tag(DragModifier.command)
+                }
+                .disabled(!settings.dragSnappingEnabled)
+                Text(L10n.text("settings.general.dragHint"))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } header: {
+                Text(L10n.text("settings.general.dragSection"))
+            }
+
+            Section {
+                LabeledContent(L10n.text("settings.drag.edgeThickness")) {
+                    HStack {
+                        Slider(value: $settings.dragEdgeThickness, in: 4...24, step: 1)
+                        Text(L10n.format("settings.points", Int(settings.dragEdgeThickness)))
+                            .monospacedDigit()
+                            .frame(width: 48, alignment: .trailing)
+                    }
+                }
+                Toggle(L10n.text("settings.drag.followAccent"), isOn: Binding(
+                    get: { settings.previewColorHex == nil },
+                    set: { settings.previewColorHex = $0 ? nil : NSColor.controlAccentColor.hexString }))
+                if settings.previewColorHex != nil {
+                    ColorPicker(L10n.text("settings.drag.color"), selection: Binding(
+                        get: { Color(nsColor: settings.previewColorHex.flatMap(NSColor.init(hex:)) ?? .controlAccentColor) },
+                        set: { settings.previewColorHex = NSColor($0).hexString }), supportsOpacity: false)
+                }
+                LabeledContent(L10n.text("settings.drag.opacity")) {
+                    HStack {
+                        Slider(value: $settings.previewOpacity, in: 0.1...0.6, step: 0.02)
+                        Text("\(Int((settings.previewOpacity * 100).rounded()))%")
+                            .monospacedDigit()
+                            .frame(width: 48, alignment: .trailing)
+                    }
+                }
+                PreviewSwatch(colorHex: settings.previewColorHex, opacity: settings.previewOpacity)
+            } header: {
+                Text(L10n.text("settings.drag.lookSection"))
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+/// 设置里看预览框长什么样。
+private struct PreviewSwatch: View {
+    let colorHex: String?
+    let opacity: Double
+
+    var body: some View {
+        let color = Color(nsColor: colorHex.flatMap(NSColor.init(hex:)) ?? .controlAccentColor)
+        RoundedRectangle(cornerRadius: 10)
+            .fill(color.opacity(opacity))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(color.opacity(0.85), lineWidth: 2))
+            .frame(height: 44)
     }
 }
 

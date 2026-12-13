@@ -87,3 +87,14 @@
 "settings.general.shortcutsSection" = "快捷键";
 "settings.general.edgeSwitch" = "贴边的窗口再按同一个快捷键时，挪到旁边那块屏";
 "settings.general.edgeSwitchHint" = "窗口已经在贴着屏幕边的布局上时，再按同一个快捷键，它会挪到那一侧的屏上，换成镜像的位置。比如已经是左半屏时再按 ⌃⌥←，就到左边那块屏的右半屏。";
+"settings.tab.drag" = "拖拽";
+"settings.general.layoutSection" = "布局";
+"settings.general.gap" = "窗口间距";
+"settings.points" = "%d 点";
+"settings.drag.modifier" = "按住这个键时才贴靠";
+"settings.drag.modifier.none" = "不用按（一直贴靠）";
+"settings.drag.edgeThickness" = "离边多近算碰到边";
+"settings.drag.followAccent" = "跟系统强调色";
+"settings.drag.color" = "预览框颜色";
+"settings.drag.opacity" = "预览框透明度";
+"settings.drag.lookSection" = "预览框";

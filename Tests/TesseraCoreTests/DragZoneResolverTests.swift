@@ -87,4 +87,11 @@ struct DragZoneResolverTests {
         let target = resolver.target(at: CGPoint(x: 800, y: 1000), displays: [Screens.portrait], fineMode: true)
         #expect(target?.action == .bottomLeftSixth)
     }
+
+    @Test("边缘宽度可调：改成 16 点后，离左边 12 点也算碰到边")
+    func adjustableEdgeThickness() {
+        let wide = DragZoneResolver(edgeThickness: 16, cornerSize: 40)
+        #expect(wide.target(at: CGPoint(x: 12, y: 540), displays: [Screens.ultrawide], fineMode: false)?.action == .leftHalf)
+        #expect(resolver.target(at: CGPoint(x: 12, y: 540), displays: [Screens.ultrawide], fineMode: false) == nil)
+    }
 }

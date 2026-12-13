@@ -6,7 +6,6 @@ import TesseraCore
 final class DragSnapController {
     private let engine: WindowEngine
     private let settings: AppSettings
-    private let resolver = DragZoneResolver()
     private let overlay = SnapOverlay()
     private var monitors: [Any] = []
 
@@ -80,18 +79,18 @@ final class DragSnapController {
                 phase = .ignored
             } else if now.origin != startFrame.origin {
                 beginMoving(window)
-                updateTarget(fineMode: event.modifierFlags.contains(.shift))
+                updateTarget(flags: event.modifierFlags)
             } else {
                 phase = .pending(window: window, startFrame: startFrame, lastCheck: Date())
             }
         case .moving:
-            updateTarget(fineMode: event.modifierFlags.contains(.shift))
+            updateTarget(flags: event.modifierFlags)
         }
     }
 
     private func flagsChanged(_ event: NSEvent) {
         guard case .moving = phase else { return }
-        updateTarget(fineMode: event.modifierFlags.contains(.shift))
+        updateTarget(flags: event.modifierFlags)
     }
 
     private func mouseUp() {
@@ -111,9 +110,16 @@ final class DragSnapController {
         phase = .moving(window: window, target: nil)
     }
 
-    private func updateTarget(fineMode: Bool) {
+    private func updateTarget(flags: NSEvent.ModifierFlags) {
         guard case let .moving(window, _) = phase else { return }
+        let fineMode = flags.contains(.shift)
+        guard requiredModifierHeld(flags) else {
+            phase = .moving(window: window, target: nil)
+            overlay.hide()
+            return
+        }
         let displays = Displays.current()
+        let resolver = DragZoneResolver(edgeThickness: CGFloat(settings.dragEdgeThickness), cornerSize: 40)
         let target = resolver.target(at: ScreenCoordinates.cursorAX(), displays: displays, fineMode: fineMode)
         phase = .moving(window: window, target: target)
 
@@ -129,7 +135,19 @@ final class DragSnapController {
         }
         overlay.show(frame: ScreenCoordinates.cocoaRect(fromAX: frame),
                      cells: cells,
-                     gridBounds: fineMode ? target.display.visibleFrame : nil)
+                     gridBounds: fineMode ? target.display.visibleFrame : nil,
+                     color: settings.previewColorHex.flatMap(NSColor.init(hex:)) ?? .controlAccentColor,
+                     opacity: CGFloat(settings.previewOpacity))
+    }
+
+    /// 设置里要求按住某个键才贴靠时，检查它有没有按着。
+    private func requiredModifierHeld(_ flags: NSEvent.ModifierFlags) -> Bool {
+        switch settings.dragModifier {
+        case .none: return true
+        case .option: return flags.contains(.option)
+        case .control: return flags.contains(.control)
+        case .command: return flags.contains(.command)
+        }
     }
 }
 

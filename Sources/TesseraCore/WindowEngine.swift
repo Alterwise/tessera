@@ -13,6 +13,9 @@ public final class WindowEngine {
     /// 边缘换屏：窗口已经在贴边的布局上时，往边缘方向再按同一个动作，挪到相邻的屏并换成镜像布局。
     public var edgeSwitchEnabled = true
 
+    /// 窗口间距（点）：窗口和屏幕边缘之间、相邻窗口之间都留这么宽。居中不受影响。
+    public var gap: CGFloat = 0
+
     public init() {}
 
     /// 对窗口执行动作。targetDisplay 为 nil 时用窗口当前所在的屏（面积占得多的那块）。
@@ -37,7 +40,7 @@ public final class WindowEngine {
             place(window, at: mapped(before, from: visible, to: target), within: target)
         default:
             guard let cell = action.gridCell(portrait: display.isPortrait) else { return }
-            let target = cell.rect(in: visible)
+            let target = withGap(cell.rect(in: visible), in: visible)
             if edgeSwitchEnabled, targetDisplay == nil, before.isClose(to: target, tolerance: 3) {
                 // 已经在这个布局上：往贴着的边的方向找相邻的屏，换成镜像布局；找不到就不动。
                 for direction in action.edgeDirections {
@@ -45,7 +48,7 @@ public final class WindowEngine {
                     let mirrored = action.mirrored(for: direction)
                     guard let nextCell = mirrored.gridCell(portrait: next.isPortrait) else { continue }
                     let nextVisible = space.axRect(fromCocoa: next.visibleFrame)
-                    place(window, at: nextCell.rect(in: nextVisible), within: nextVisible)
+                    place(window, at: withGap(nextCell.rect(in: nextVisible), in: nextVisible), within: nextVisible)
                     remember(window, before: before)
                     return
                 }
@@ -105,6 +108,19 @@ public final class WindowEngine {
         return CGRect(x: x0, y: y0, width: width, height: height)
     }
 
+    /// 留出间距：贴着可用区域边缘的那一侧缩进一整个间距，挨着别的格子的那一侧缩进半个，
+    /// 这样相邻两块之间正好隔一个间距。
+    func withGap(_ rect: CGRect, in area: CGRect) -> CGRect {
+        guard gap > 0 else { return rect }
+        func inset(_ edge: CGFloat, _ areaEdge: CGFloat) -> CGFloat {
+            abs(edge - areaEdge) < 0.5 ? gap : gap / 2
+        }
+        let left = inset(rect.minX, area.minX), right = inset(rect.maxX, area.maxX)
+        let top = inset(rect.minY, area.minY), bottom = inset(rect.maxY, area.maxY)
+        return CGRect(x: rect.minX + left, y: rect.minY + top,
+                      width: rect.width - left - right, height: rect.height - top - bottom)
+    }
+
     /// 大小不变放到 area 正中；比 area 大的边缩到 area 那么大。
     private func centered(_ size: CGSize, in area: CGRect) -> CGRect {
         let width = min(size.width, area.width)
@@ -117,7 +133,7 @@ public final class WindowEngine {
     public func previewFrame(for action: LayoutAction, on display: Display, displays: [Display]) -> CGRect? {
         guard let cell = action.gridCell(portrait: display.isPortrait) else { return nil }
         let visible = CoordinateSpace(displays: displays).axRect(fromCocoa: display.visibleFrame)
-        return cell.rect(in: visible)
+        return withGap(cell.rect(in: visible), in: visible)
     }
 
     /// 把已贴靠的窗口拖走时，它应该恢复成的框（辅助功能坐标），鼠标仍在标题栏里同样的相对位置。

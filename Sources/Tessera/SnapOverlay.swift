@@ -8,7 +8,13 @@ final class SnapOverlay {
     private let grid = OverlayPanel(view: GridView())
 
     /// frame 和 cells 都用 AppKit 坐标。cells 为空表示不画格子。
-    func show(frame: CGRect, cells: [CGRect], gridBounds: CGRect?) {
+    func show(frame: CGRect, cells: [CGRect], gridBounds: CGRect?, color: NSColor, opacity: CGFloat) {
+        if let view = highlight.contentView as? HighlightView {
+            view.color = color
+            view.opacity = opacity
+            view.needsDisplay = true
+        }
+        (grid.contentView as? GridView)?.color = color
         if let gridBounds, !cells.isEmpty {
             (grid.contentView as? GridView)?.cells = cells.map { $0.offsetBy(dx: -gridBounds.minX, dy: -gridBounds.minY) }
             grid.setFrame(gridBounds, display: true)
@@ -59,13 +65,16 @@ private final class OverlayPanel: NSPanel {
 
 /// 目标位置的高亮框：跟系统强调色，半透明填充加描边。
 private final class HighlightView: NSView {
+    var color: NSColor = .controlAccentColor
+    var opacity: CGFloat = 0.22
+
     override func draw(_ dirtyRect: NSRect) {
         let rect = bounds.insetBy(dx: 4, dy: 4)
         let path = NSBezierPath(roundedRect: rect, xRadius: 10, yRadius: 10)
-        NSColor.controlAccentColor.withAlphaComponent(0.22).setFill()
+        color.withAlphaComponent(opacity).setFill()
         path.fill()
         path.lineWidth = 2
-        NSColor.controlAccentColor.withAlphaComponent(0.85).setStroke()
+        color.withAlphaComponent(0.85).setStroke()
         path.stroke()
     }
 }
@@ -73,9 +82,10 @@ private final class HighlightView: NSView {
 /// 细分模式的格子线（虚线）。
 private final class GridView: NSView {
     var cells: [CGRect] = [] { didSet { needsDisplay = true } }
+    var color: NSColor = .controlAccentColor
 
     override func draw(_ dirtyRect: NSRect) {
-        NSColor.controlAccentColor.withAlphaComponent(0.45).setStroke()
+        color.withAlphaComponent(0.45).setStroke()
         for cell in cells {
             let path = NSBezierPath(roundedRect: cell.insetBy(dx: 6, dy: 6), xRadius: 8, yRadius: 8)
             path.lineWidth = 1.5

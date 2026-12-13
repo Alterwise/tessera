@@ -11,6 +11,11 @@ final class AppSettings {
         static let restoreSize = "dragSnapping.restoreSizeOnDragOut"
         static let excluded = "excludedApps.bundleIDs"
         static let edgeSwitch = "edgeSwitch.enabled"
+        static let gap = "layout.gap"
+        static let edgeThickness = "drag.edgeThickness"
+        static let previewColor = "drag.previewColor"
+        static let previewOpacity = "drag.previewOpacity"
+        static let dragModifier = "drag.modifier"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -36,6 +41,34 @@ final class AppSettings {
         }
     }
 
+    /// 窗口间距（点），0～40。
+    var gap: Double {
+        didSet {
+            defaults.set(gap, forKey: Key.gap)
+            onEngineSettingsChanged?()
+        }
+    }
+
+    /// 拖拽时离屏幕边多近算碰到边（点），4～24。
+    var dragEdgeThickness: Double {
+        didSet { defaults.set(dragEdgeThickness, forKey: Key.edgeThickness) }
+    }
+
+    /// 预览框颜色，#RRGGBB；nil 表示跟系统强调色。
+    var previewColorHex: String? {
+        didSet { defaults.set(previewColorHex, forKey: Key.previewColor) }
+    }
+
+    /// 预览框填充的不透明度，0.1～0.6。
+    var previewOpacity: Double {
+        didSet { defaults.set(previewOpacity, forKey: Key.previewOpacity) }
+    }
+
+    /// 拖拽贴靠要不要按住某个键。
+    var dragModifier: DragModifier {
+        didSet { defaults.set(dragModifier.rawValue, forKey: Key.dragModifier) }
+    }
+
     /// 排除的 App（Bundle ID）。它们在最前面时快捷键让出来，拖拽对它们的窗口也不生效。
     var excludedBundleIDs: [String] {
         didSet {
@@ -53,10 +86,16 @@ final class AppSettings {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        defaults.register(defaults: [Key.dragSnapping: true, Key.restoreSize: true, Key.edgeSwitch: true])
+        defaults.register(defaults: [Key.dragSnapping: true, Key.restoreSize: true, Key.edgeSwitch: true,
+                                     Key.gap: 0.0, Key.edgeThickness: 8.0, Key.previewOpacity: 0.22])
         dragSnappingEnabled = defaults.bool(forKey: Key.dragSnapping)
         restoreSizeOnDragOut = defaults.bool(forKey: Key.restoreSize)
         edgeSwitchEnabled = defaults.bool(forKey: Key.edgeSwitch)
+        gap = min(max(defaults.double(forKey: Key.gap), 0), 40)
+        dragEdgeThickness = min(max(defaults.double(forKey: Key.edgeThickness), 4), 24)
+        previewColorHex = defaults.string(forKey: Key.previewColor)
+        previewOpacity = min(max(defaults.double(forKey: Key.previewOpacity), 0.1), 0.6)
+        dragModifier = DragModifier(rawValue: defaults.string(forKey: Key.dragModifier) ?? "") ?? .none
         excludedBundleIDs = defaults.stringArray(forKey: Key.excluded) ?? []
         shortcuts = ShortcutStorage.load(from: defaults)
     }
