@@ -3,14 +3,81 @@ import CoreGraphics
 /// 窗口引擎：把「对这扇窗口执行某动作」变成窗口最后的位置和大小。
 /// 记住每扇窗口被贴靠之前的框（只在内存里），供「还原」和「拖走恢复原尺寸」用。
 public final class WindowEngine {
+    /// 一扇窗口被 Tessera 贴靠的记录：贴靠前的框，和 Tessera 最后一次把它摆成的框。
+    private struct SnapRecord {
+        var original: CGRect
+        var snapped: CGRect
+    }
+    private var records: [AnyHashable: SnapRecord] = [:]
+
     public init() {}
 
     /// 对窗口执行动作。targetDisplay 为 nil 时用窗口当前所在的屏（面积占得多的那块）。
     public func perform(_ action: LayoutAction, on window: WindowHandle, displays: [Display], targetDisplay: Display? = nil) {
-        guard let display = targetDisplay ?? displays.first, let cell = action.gridCell else { return }
+        guard let display = targetDisplay ?? displays.first else { return }
         let space = CoordinateSpace(displays: displays)
         let visible = space.axRect(fromCocoa: display.visibleFrame)
-        window.setFrame(cell.rect(in: visible))
+        let before = window.frame
+        switch action {
+        case .restore:
+            guard let record = records.removeValue(forKey: window.identity) else { return }
+            window.setFrame(record.original)
+            return
+        case .center:
+            window.setFrame(centered(before.size, in: visible))
+        default:
+            guard let cell = action.gridCell(portrait: display.isPortrait) else { return }
+            place(window, at: cell.rect(in: visible), within: visible)
+        }
+        remember(window, before: before)
+    }
+
+    /// 记下贴靠前的框。窗口还停在 Tessera 上次摆的位置时，说明是连着贴靠，保留最早的那个框；
+    /// 否则（没记录，或者贴靠后被别的方式挪过）从现在的框重新记。
+    private func remember(_ window: WindowHandle, before: CGRect) {
+        let after = window.frame
+        if var record = records[window.identity], record.snapped == before {
+            record.snapped = after
+            records[window.identity] = record
+        } else {
+            records[window.identity] = SnapRecord(original: before, snapped: after)
+        }
+    }
+
+    /// 把窗口设成 target。App 不肯缩到那么小时（有最小尺寸），按实际大小重新对齐：
+    /// 目标贴着屏幕哪一侧，就贴着哪一侧；两侧都不贴，就以目标中心为中心；最后保证不伸出可用区域。
+    private func place(_ window: WindowHandle, at target: CGRect, within visible: CGRect) {
+        window.setFrame(target)
+        let actual = window.frame
+        guard actual.size != target.size else { return }
+
+        func align(_ length: CGFloat, targetMin: CGFloat, targetMax: CGFloat, areaMin: CGFloat, areaMax: CGFloat) -> CGFloat {
+            var start: CGFloat
+            if targetMin <= areaMin {
+                start = targetMin
+            } else if targetMax >= areaMax {
+                start = targetMax - length
+            } else {
+                start = ((targetMin + targetMax) / 2 - length / 2).rounded()
+            }
+            start = min(start, areaMax - length)
+            return max(start, areaMin)
+        }
+
+        let x = align(actual.width, targetMin: target.minX, targetMax: target.maxX, areaMin: visible.minX, areaMax: visible.maxX)
+        let y = align(actual.height, targetMin: target.minY, targetMax: target.maxY, areaMin: visible.minY, areaMax: visible.maxY)
+        let corrected = CGRect(x: x, y: y, width: actual.width, height: actual.height)
+        if corrected != actual {
+            window.setFrame(corrected)
+        }
+    }
+
+    /// 大小不变放到 area 正中；比 area 大的边缩到 area 那么大。
+    private func centered(_ size: CGSize, in area: CGRect) -> CGRect {
+        let width = min(size.width, area.width)
+        let height = min(size.height, area.height)
+        return CGRect(x: (area.midX - width / 2).rounded(), y: (area.midY - height / 2).rounded(),
+                      width: width, height: height)
     }
 
     /// 某个布局动作在某块屏上的目标框（辅助功能坐标），给拖拽预览用。居中、还原、换屏没有固定目标，返回 nil。

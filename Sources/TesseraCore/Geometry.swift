@@ -2,6 +2,10 @@ import CoreGraphics
 
 /// AppKit 坐标（主屏左下原点、y 向上）和辅助功能坐标（主屏左上原点、y 向下）之间的换算。
 /// 主屏是 displays 里的第一块（有菜单栏、frame 原点在 (0, 0) 的那块）。
+extension Display {
+    var isPortrait: Bool { frame.height > frame.width }
+}
+
 struct CoordinateSpace {
     let primaryHeight: CGFloat
 
@@ -38,11 +42,54 @@ struct GridCell: Equatable {
 }
 
 extension LayoutAction {
+    /// 在某块屏上这个动作对应的格子。竖屏（高大于宽）上，按列切的布局改成按行切：
+    /// 三分之一、三分之二、竖条转成行；六分之一变成 2 列 × 3 行，按阅读顺序排。半屏、四分之一不变。
+    func gridCell(portrait: Bool) -> GridCell? {
+        guard let cell = landscapeCell else { return nil }
+        guard portrait else { return cell }
+        switch self {
+        case .leftThird, .centerThird, .rightThird,
+             .leftTwoThirds, .centerTwoThirds, .rightTwoThirds,
+             .firstFourth, .secondFourth, .thirdFourth, .fourthFourth:
+            return GridCell(columns: cell.rows, rows: cell.columns, column: cell.row, row: cell.column,
+                            columnSpan: cell.rowSpan, rowSpan: cell.columnSpan)
+        case .topLeftSixth, .topCenterSixth, .topRightSixth,
+             .bottomLeftSixth, .bottomCenterSixth, .bottomRightSixth:
+            let index = cell.row * cell.columns + cell.column
+            return GridCell(columns: 2, rows: 3, column: index % 2, row: index / 2)
+        default:
+            return cell
+        }
+    }
+
     /// 横屏上这个动作对应的格子；居中、还原、换屏没有固定格子。
-    var gridCell: GridCell? {
+    private var landscapeCell: GridCell? {
         switch self {
         case .leftHalf: return GridCell(columns: 2, rows: 1, column: 0, row: 0)
         case .rightHalf: return GridCell(columns: 2, rows: 1, column: 1, row: 0)
+        case .topHalf: return GridCell(columns: 1, rows: 2, column: 0, row: 0)
+        case .bottomHalf: return GridCell(columns: 1, rows: 2, column: 0, row: 1)
+        case .topLeftQuarter: return GridCell(columns: 2, rows: 2, column: 0, row: 0)
+        case .topRightQuarter: return GridCell(columns: 2, rows: 2, column: 1, row: 0)
+        case .bottomLeftQuarter: return GridCell(columns: 2, rows: 2, column: 0, row: 1)
+        case .bottomRightQuarter: return GridCell(columns: 2, rows: 2, column: 1, row: 1)
+        case .leftThird: return GridCell(columns: 3, rows: 1, column: 0, row: 0)
+        case .centerThird: return GridCell(columns: 3, rows: 1, column: 1, row: 0)
+        case .rightThird: return GridCell(columns: 3, rows: 1, column: 2, row: 0)
+        case .leftTwoThirds: return GridCell(columns: 3, rows: 1, column: 0, row: 0, columnSpan: 2)
+        case .rightTwoThirds: return GridCell(columns: 3, rows: 1, column: 1, row: 0, columnSpan: 2)
+        case .centerTwoThirds: return GridCell(columns: 6, rows: 1, column: 1, row: 0, columnSpan: 4)
+        case .firstFourth: return GridCell(columns: 4, rows: 1, column: 0, row: 0)
+        case .secondFourth: return GridCell(columns: 4, rows: 1, column: 1, row: 0)
+        case .thirdFourth: return GridCell(columns: 4, rows: 1, column: 2, row: 0)
+        case .fourthFourth: return GridCell(columns: 4, rows: 1, column: 3, row: 0)
+        case .topLeftSixth: return GridCell(columns: 3, rows: 2, column: 0, row: 0)
+        case .topCenterSixth: return GridCell(columns: 3, rows: 2, column: 1, row: 0)
+        case .topRightSixth: return GridCell(columns: 3, rows: 2, column: 2, row: 0)
+        case .bottomLeftSixth: return GridCell(columns: 3, rows: 2, column: 0, row: 1)
+        case .bottomCenterSixth: return GridCell(columns: 3, rows: 2, column: 1, row: 1)
+        case .bottomRightSixth: return GridCell(columns: 3, rows: 2, column: 2, row: 1)
+        case .maximize: return GridCell(columns: 1, rows: 1, column: 0, row: 0)
         default: return nil
         }
     }

@@ -18,13 +18,55 @@ enum Key {
 }
 
 let ctrlOpt: KeyModifiers = [.control, .option]
+let ctrlOptShift: KeyModifiers = [.control, .option, .shift]
+let ctrlOptCmd: KeyModifiers = [.control, .option, .command]
+
+/// 需求文档里的默认快捷键表。
+let expectedDefaults: [LayoutAction: KeyCombo] = [
+    .leftHalf: KeyCombo(keyCode: Key.leftArrow, modifiers: ctrlOpt),
+    .rightHalf: KeyCombo(keyCode: Key.rightArrow, modifiers: ctrlOpt),
+    .topHalf: KeyCombo(keyCode: Key.upArrow, modifiers: ctrlOpt),
+    .bottomHalf: KeyCombo(keyCode: Key.downArrow, modifiers: ctrlOpt),
+    .topLeftQuarter: KeyCombo(keyCode: Key.u, modifiers: ctrlOpt),
+    .topRightQuarter: KeyCombo(keyCode: Key.i, modifiers: ctrlOpt),
+    .bottomLeftQuarter: KeyCombo(keyCode: Key.j, modifiers: ctrlOpt),
+    .bottomRightQuarter: KeyCombo(keyCode: Key.k, modifiers: ctrlOpt),
+    .leftThird: KeyCombo(keyCode: Key.d, modifiers: ctrlOpt),
+    .centerThird: KeyCombo(keyCode: Key.f, modifiers: ctrlOpt),
+    .rightThird: KeyCombo(keyCode: Key.g, modifiers: ctrlOpt),
+    .leftTwoThirds: KeyCombo(keyCode: Key.e, modifiers: ctrlOpt),
+    .centerTwoThirds: KeyCombo(keyCode: Key.r, modifiers: ctrlOpt),
+    .rightTwoThirds: KeyCombo(keyCode: Key.t, modifiers: ctrlOpt),
+    .firstFourth: KeyCombo(keyCode: Key.one, modifiers: ctrlOpt),
+    .secondFourth: KeyCombo(keyCode: Key.two, modifiers: ctrlOpt),
+    .thirdFourth: KeyCombo(keyCode: Key.three, modifiers: ctrlOpt),
+    .fourthFourth: KeyCombo(keyCode: Key.four, modifiers: ctrlOpt),
+    .topLeftSixth: KeyCombo(keyCode: Key.u, modifiers: ctrlOptShift),
+    .topCenterSixth: KeyCombo(keyCode: Key.i, modifiers: ctrlOptShift),
+    .topRightSixth: KeyCombo(keyCode: Key.o, modifiers: ctrlOptShift),
+    .bottomLeftSixth: KeyCombo(keyCode: Key.j, modifiers: ctrlOptShift),
+    .bottomCenterSixth: KeyCombo(keyCode: Key.k, modifiers: ctrlOptShift),
+    .bottomRightSixth: KeyCombo(keyCode: Key.l, modifiers: ctrlOptShift),
+    .maximize: KeyCombo(keyCode: Key.returnKey, modifiers: ctrlOpt),
+    .center: KeyCombo(keyCode: Key.c, modifiers: ctrlOpt),
+    .restore: KeyCombo(keyCode: Key.delete, modifiers: ctrlOpt),
+    .nextDisplay: KeyCombo(keyCode: Key.rightArrow, modifiers: ctrlOptCmd),
+    .previousDisplay: KeyCombo(keyCode: Key.leftArrow, modifiers: ctrlOptCmd),
+]
 
 @Suite("快捷键设置")
 struct ShortcutMapTests {
-    @Test("默认：⌃⌥← 左半屏，⌃⌥→ 右半屏")
-    func defaultHalves() {
-        let map = ShortcutMap.defaults
-        #expect(map[.leftHalf] == KeyCombo(keyCode: Key.leftArrow, modifiers: ctrlOpt))
-        #expect(map[.rightHalf] == KeyCombo(keyCode: Key.rightArrow, modifiers: ctrlOpt))
+    @Test("默认：29 个动作都有键，和需求文档的表一致")
+    func defaultsMatchSpec() {
+        #expect(expectedDefaults.count == 29)
+        for action in LayoutAction.allCases {
+            #expect(ShortcutMap.defaults[action] == expectedDefaults[action], "\(action)")
+        }
+    }
+
+    @Test("默认：没有两个动作共用一个键")
+    func defaultsAreUnique() {
+        let combos = LayoutAction.allCases.compactMap { ShortcutMap.defaults[$0] }
+        #expect(Set(combos).count == combos.count)
     }
 }

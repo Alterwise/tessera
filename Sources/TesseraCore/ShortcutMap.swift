@@ -17,10 +17,25 @@ public struct ShortcutMap: Codable, Equatable, Sendable {
 
     /// 出厂默认的快捷键。
     public static var defaults: ShortcutMap {
+        typealias K = VirtualKey
         let ctrlOpt: KeyModifiers = [.control, .option]
+        let ctrlOptShift: KeyModifiers = [.control, .option, .shift]
+        let ctrlOptCmd: KeyModifiers = [.control, .option, .command]
+        func key(_ code: UInt16, _ modifiers: KeyModifiers) -> KeyCombo { KeyCombo(keyCode: code, modifiers: modifiers) }
         return ShortcutMap(bindings: [
-            .leftHalf: KeyCombo(keyCode: VirtualKey.leftArrow, modifiers: ctrlOpt),
-            .rightHalf: KeyCombo(keyCode: VirtualKey.rightArrow, modifiers: ctrlOpt),
+            .leftHalf: key(K.leftArrow, ctrlOpt), .rightHalf: key(K.rightArrow, ctrlOpt),
+            .topHalf: key(K.upArrow, ctrlOpt), .bottomHalf: key(K.downArrow, ctrlOpt),
+            .topLeftQuarter: key(K.u, ctrlOpt), .topRightQuarter: key(K.i, ctrlOpt),
+            .bottomLeftQuarter: key(K.j, ctrlOpt), .bottomRightQuarter: key(K.k, ctrlOpt),
+            .leftThird: key(K.d, ctrlOpt), .centerThird: key(K.f, ctrlOpt), .rightThird: key(K.g, ctrlOpt),
+            .leftTwoThirds: key(K.e, ctrlOpt), .centerTwoThirds: key(K.r, ctrlOpt), .rightTwoThirds: key(K.t, ctrlOpt),
+            .firstFourth: key(K.one, ctrlOpt), .secondFourth: key(K.two, ctrlOpt),
+            .thirdFourth: key(K.three, ctrlOpt), .fourthFourth: key(K.four, ctrlOpt),
+            .topLeftSixth: key(K.u, ctrlOptShift), .topCenterSixth: key(K.i, ctrlOptShift),
+            .topRightSixth: key(K.o, ctrlOptShift), .bottomLeftSixth: key(K.j, ctrlOptShift),
+            .bottomCenterSixth: key(K.k, ctrlOptShift), .bottomRightSixth: key(K.l, ctrlOptShift),
+            .maximize: key(K.returnKey, ctrlOpt), .center: key(K.c, ctrlOpt), .restore: key(K.delete, ctrlOpt),
+            .nextDisplay: key(K.rightArrow, ctrlOptCmd), .previousDisplay: key(K.leftArrow, ctrlOptCmd),
         ])
     }
 

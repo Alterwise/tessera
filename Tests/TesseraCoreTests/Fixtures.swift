@@ -25,4 +25,8 @@ enum Screens {
     /// 主屏 2560×1080 点（带鱼屏），顶部菜单栏 30 点，Dock 自动隐藏。
     static let ultrawide = Display(frame: CGRect(x: 0, y: 0, width: 2560, height: 1080),
                                    visibleFrame: CGRect(x: 0, y: 0, width: 2560, height: 1050))
+
+    /// 竖着放的 1080×1920 屏，单独一块，菜单栏 30 点：可用区域在辅助功能坐标里是 x 0～1080，y 30～1920。
+    static let portrait = Display(frame: CGRect(x: 0, y: 0, width: 1080, height: 1920),
+                                  visibleFrame: CGRect(x: 0, y: 0, width: 1080, height: 1890))
 }
