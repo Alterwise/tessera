@@ -5,9 +5,12 @@ import CoreGraphics
 public struct Display: Equatable, Sendable {
     public var frame: CGRect
     public var visibleFrame: CGRect
+    /// 显示器名字（NSScreen.localizedName），App 组合按它找屏。
+    public var name: String
 
-    public init(frame: CGRect, visibleFrame: CGRect) {
+    public init(frame: CGRect, visibleFrame: CGRect, name: String = "") {
         self.frame = frame
         self.visibleFrame = visibleFrame
+        self.name = name
     }
 }

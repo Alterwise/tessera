@@ -112,3 +112,17 @@
 "settings.custom.width" = "宽";
 "settings.custom.height" = "高";
 "settings.custom.shortcut" = "快捷键";
+"settings.tab.workspaces" = "App 组合";
+"settings.workspaces.empty" = "还没有 App 组合。先把窗口摆好，再点「保存当前排布」。";
+"settings.workspaces.pick" = "在左边选一个组合，或者把现在的窗口排布存成一个新组合。";
+"settings.workspaces.capture" = "保存当前排布";
+"settings.workspaces.newName" = "组合 %d";
+"settings.workspaces.noRules" = "这个组合里还没有 App。";
+"settings.workspaces.addApp" = "添加 App…";
+"settings.workspaces.replace" = "用当前排布替换";
+"settings.workspaces.apply" = "立即应用";
+"settings.workspaces.rules" = "App";
+"settings.workspaces.footer" = "应用组合时，把每个 App 最前面的窗口摆到指定位置。没开的 App 会先打开（最多等 15 秒让窗口出现）。指定的显示器没接时，放到主屏。";
+"settings.workspaces.mainDisplay" = "主屏";
+"settings.workspaces.missingLayout" = "（布局已删除）";
+"settings.workspaces.region" = "区域 %d%%，%d%%，%d×%d%%";

@@ -86,8 +86,11 @@ final class AppSettings {
     }
 
     /// App 组合。
-    var workspaces: [Workspace] = [] {
-        didSet { onShortcutsChanged?() }
+    var workspaces: [Workspace] {
+        didSet {
+            WorkspaceStorage.save(workspaces, to: defaults)
+            onShortcutsChanged?()
+        }
     }
 
     /// 三类快捷键放在一起：查撞键、注册全局快捷键。
@@ -126,6 +129,7 @@ final class AppSettings {
         excludedBundleIDs = defaults.stringArray(forKey: Key.excluded) ?? []
         shortcuts = ShortcutStorage.load(from: defaults)
         customLayouts = CustomLayoutStorage.load(from: defaults)
+        workspaces = WorkspaceStorage.load(from: defaults)
     }
 
     func isExcluded(_ bundleIdentifier: String?) -> Bool {

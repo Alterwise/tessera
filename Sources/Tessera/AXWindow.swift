@@ -132,6 +132,36 @@ enum FocusedWindow {
 /// 当前所有显示器，主屏（有菜单栏的那块）排第一。
 enum Displays {
     static func current() -> [Display] {
-        NSScreen.screens.map { Display(frame: $0.frame, visibleFrame: $0.visibleFrame) }
+        NSScreen.screens.map { Display(frame: $0.frame, visibleFrame: $0.visibleFrame, name: $0.localizedName) }
+    }
+}
+
+/// 某个 App 最前面的那扇窗口（App 组合用）。
+enum AppWindows {
+    static func front(of pid: pid_t) -> AXWindow? {
+        let app = AXUIElementCreateApplication(pid)
+        for attribute in [kAXMainWindowAttribute, kAXFocusedWindowAttribute] {
+            var value: CFTypeRef?
+            if AXUIElementCopyAttributeValue(app, attribute as CFString, &value) == .success,
+               let element = value, CFGetTypeID(element) == AXUIElementGetTypeID() {
+                let window = AXWindow(element: element as! AXUIElement, pid: pid)
+                if window.isUsable { return window }
+            }
+        }
+        var list: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &list) == .success,
+              let windows = list as? [AXUIElement] else { return nil }
+        return windows.lazy.map { AXWindow(element: $0, pid: pid) }.first { $0.isUsable }
+    }
+}
+
+extension AXWindow {
+    /// 普通窗口：不是最小化、不是全屏、有大小。
+    var isUsable: Bool {
+        var minimized: CFTypeRef?
+        AXUIElementCopyAttributeValue(element, kAXMinimizedAttribute as CFString, &minimized)
+        if (minimized as? Bool) == true || isFullScreen { return false }
+        let frame = self.frame
+        return frame.width > 0 && frame.height > 0
     }
 }

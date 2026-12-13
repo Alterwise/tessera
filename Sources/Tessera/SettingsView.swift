@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 struct SettingsView: View {
     let settings: AppSettings
     let permission: AccessibilityPermission
+    let workspaceRunner: WorkspaceRunner
     let onRecordingChanged: (Bool) -> Void
 
     var body: some View {
@@ -19,6 +20,8 @@ struct SettingsView: View {
                 .tabItem { Label(L10n.text("settings.tab.shortcuts"), systemImage: "keyboard") }
             CustomLayoutsSettings(settings: settings, onRecordingChanged: onRecordingChanged)
                 .tabItem { Label(L10n.text("settings.tab.custom"), systemImage: "square.grid.3x2") }
+            WorkspacesSettings(settings: settings, runner: workspaceRunner, onRecordingChanged: onRecordingChanged)
+                .tabItem { Label(L10n.text("settings.tab.workspaces"), systemImage: "rectangle.3.group") }
             ExcludedAppsSettings(settings: settings)
                 .tabItem { Label(L10n.text("settings.tab.excluded"), systemImage: "nosign") }
             AboutSettings()

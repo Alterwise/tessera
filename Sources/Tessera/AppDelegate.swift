@@ -10,15 +10,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: StatusItemController?
     private lazy var performer = ActionPerformer(engine: engine, settings: settings, permission: permission)
     private lazy var dragSnap = DragSnapController(engine: engine, settings: settings)
+    private lazy var workspaceRunner = WorkspaceRunner(engine: engine, settings: settings)
     private lazy var onboarding = OnboardingWindowController(permission: permission)
     private lazy var settingsWindow = SettingsWindowController(
-        settings: settings, permission: permission,
+        settings: settings, permission: permission, workspaceRunner: workspaceRunner,
         onRecordingChanged: { [weak self] recording in
             self?.hotkeys.setSuspended(recording, for: .recording)
         })
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         performer.onNeedsPermission = { [weak self] in self?.onboarding.show() }
+        performer.onWorkspace = { [weak self] id in self?.workspaceRunner.apply(id) }
         applyEngineSettings()
         settings.onEngineSettingsChanged = { [weak self] in self?.applyEngineSettings() }
 
