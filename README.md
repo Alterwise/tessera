@@ -220,6 +220,165 @@ open -g "tessera://perform?layout=中间一半"       # 自定义布局，按名
 open -g "tessera://perform?workspace=写代码"      # App 组合，按名字
 ```
 
+## 技术实现
+
+### 架构
+
+```mermaid
+flowchart TB
+    subgraph entry["用户入口"]
+        key["全局快捷键"]
+        drag["拖动窗口"]
+        menu["菜单栏菜单"]
+        url["tessera:// 链接"]
+        prefs["设置窗口"]
+    end
+
+    subgraph app["App 层：Sources/Tessera（AppKit + SwiftUI）"]
+        hotkey["HotkeyCenter<br>全局快捷键"]
+        dragctl["DragSnapController<br>拖拽监听"]
+        status["StatusItemController<br>菜单"]
+        delegate["AppDelegate<br>链接入口"]
+        settingsui["SettingsWindowController<br>设置界面"]
+        overlay["SnapOverlay<br>毛玻璃预览"]
+        performer["ActionPerformer<br>执行动作"]
+        store["AppSettings<br>保存设置"]
+        axwin["AXWindow<br>读写别的 App 的窗口"]
+        runner["WorkspaceRunner<br>应用 App 组合"]
+    end
+
+    subgraph core["纯逻辑：Sources/TesseraCore（不依赖 AppKit，86 个单测）"]
+        resolver["DragZoneResolver<br>鼠标位置 → 布局"]
+        engine["WindowEngine<br>Geometry · EdgeSwitch<br>目标框、间距、还原、换屏"]
+        model["ShortcutRegistry<br>CustomLayout · Workspace<br>SettingsArchive"]
+    end
+
+    subgraph sys["Apple 框架和系统服务"]
+        carbon["Carbon<br>全局快捷键"]
+        nsevent["NSEvent<br>全局鼠标监听"]
+        ax["辅助功能接口<br>读写窗口"]
+        ws["NSWorkspace · NSScreen<br>CGWindowList"]
+        defaults["UserDefaults<br>存设置"]
+        login["SMAppService<br>开机启动"]
+    end
+
+    key --> hotkey
+    drag --> dragctl
+    menu --> status
+    url --> delegate
+    prefs --> settingsui
+
+    dragctl --> overlay
+    hotkey --> performer
+    status --> performer
+    delegate --> performer
+    settingsui --> store
+    performer --> axwin
+    performer --> runner
+
+    dragctl --> resolver
+    dragctl --> engine
+    performer --> engine
+    axwin == "实现 WindowHandle" ==> engine
+    runner --> engine
+    store --> model
+    overlay ~~~ resolver
+
+    resolver ~~~ nsevent
+    engine ~~~ ax
+    model ~~~ defaults
+    app -. "调用" .-> sys
+```
+
+箭头是调用关系。粗线表示 `AXWindow` 实现了 `TesseraCore` 定义的 `WindowHandle` 协议，`WindowEngine` 算好目标框后通过它挪窗口。最下面一层是 App 层用到的系统接口。`TesseraCore` 只用 Foundation 和 CoreGraphics，不碰 AppKit：窗口经 `WindowHandle` 协议交给它，屏幕是一组 `Display` 值。单测里用替身窗口和假想的屏幕排布，布局、多屏、换屏、间距这些逻辑都不用真屏幕就能测。
+
+### 一次拖拽贴靠的完整流程
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor user as 用户
+    participant drag as DragSnapController
+    participant ax as AXWindow（辅助功能接口）
+    participant zone as DragZoneResolver
+    participant engine as WindowEngine
+    participant overlay as SnapOverlay
+
+    user->>drag: 按下鼠标（NSEvent 全局监听）
+    drag->>ax: 鼠标下面是哪扇窗口，记下它的框
+    loop 拖动中，确认之前每 30 毫秒最多读一次
+        drag->>ax: 再读窗口的框
+        Note over drag: 大小变了：在改大小，这次不管<br>位置变了：确认在挪窗口<br>都没变：可能在选文字，继续等
+    end
+    opt 这扇窗口之前被 Tessera 贴靠过
+        drag->>engine: unsnapFrame
+        engine-->>drag: 贴靠前的大小
+        drag->>ax: 恢复原大小，鼠标还在标题栏同一处
+    end
+    loop 鼠标每动一下，或按下、松开 ⇧
+        drag->>zone: 鼠标位置、有没有按 ⇧
+        zone-->>drag: 命中的布局和屏幕
+        drag->>engine: previewFrame
+        engine-->>drag: 目标框（含间距）
+        drag->>overlay: 显示预览（换成 AppKit 坐标）
+    end
+    user->>drag: 松开鼠标
+    drag->>engine: perform（布局、目标屏）
+    engine->>ax: setFrame：先设大小，再设位置，再设一次大小
+    ax-->>engine: 读回实际的框
+    Note over engine: App 有最小尺寸时按实际大小重新对齐<br>记下贴靠前的框，留给「还原」
+    drag->>overlay: 隐藏预览
+```
+
+快捷键的路径短一些：Carbon 回调 `HotkeyCenter`，`ActionPerformer` 通过辅助功能接口找到最前面那个 App 的焦点窗口，交给 `WindowEngine.perform`，后半段和上图一样。菜单和 `tessera://` 链接也走 `ActionPerformer`。
+
+### 关键原理
+
+- **挪别的 App 的窗口只能走辅助功能接口。** macOS 只给有这个权限的 App 开放 `AXUIElement` 的位置和大小属性。Tessera 只读写窗口的位置和大小，另外读一下是否全屏、是否最小化，好跳过不该动的窗口；不读窗口里的内容。
+- **设窗口时先设大小、再设位置、再设一次大小。** 从大屏挪到小屏时，第一次设大小会被窗口当前所在的屏限住，挪过去之后再设一次才准。Chromium、Electron 系 App 开着「增强辅助功能」（`AXEnhancedUserInterface`）时会给窗口变化加动画，只挪一半，所以设置期间临时关掉，设完恢复。
+- **全局快捷键用 Carbon 的 `RegisterEventHotKey`。** 它不需要「输入监控」权限，也不用监听全部键盘事件；按下的组合键由系统直接交给 Tessera，不会漏到前台 App。排除的 App 到最前面时，整套快捷键先注销，键就回到那个 App 手里；在设置里录新快捷键时也先暂停。
+- **两套坐标统一换算一次。** 辅助功能接口以主屏左上角为原点、y 向下；`NSScreen` 以主屏左下角为原点、y 向上。`TesseraCore` 全部在辅助功能坐标里算，用主屏高度换算 `NSScreen` 的屏幕框；只有画预览浮层时才换回 AppKit 坐标。屏幕摆在主屏左边或上方、坐标是负数时也成立。
+- **每个布局是可用区域上的一个格子。** 可用区域是去掉菜单栏和 Dock 之后的部分。格子边界取整，相邻两块正好接上，没有缝也不重叠。竖屏（高大于宽）上三分之一、四等分这类按列切的布局改成按行切，六分之一变成 2 列 × 3 行。窗口间距：贴着屏幕边的一侧缩进一整个间距，挨着别的格子的一侧缩进半个，相邻两扇窗口之间正好一个间距。
+- **App 不肯缩小时按实际大小对齐。** 设完重新读回窗口的框。有最小宽度的 App 比目标宽时，目标贴着屏幕哪一侧就贴哪一侧，两侧都不贴就居中，最后保证不伸出可用区域。
+- **拖拽只看鼠标事件和窗口框，不注入事件。** 按下鼠标后窗口位置变了才算在挪窗口；大小变了是在改大小，都没变是在窗口里拖选，这两种都不触发贴靠。屏幕交界按半开区间判断，交界线只属于一块屏。预览是不抢焦点、不接收鼠标的无边框浮层（`NSPanel` + `NSVisualEffectView`）。
+- **还原点只放在内存里。** `WindowEngine` 按窗口记下贴靠前的框；连着贴靠几次，保留最早那个；窗口被别的方式挪过，就从现在的框重新记。退出 Tessera 就清空，不往磁盘写任何窗口信息。
+- **边缘换屏靠「已经在这个布局上」来判断。** 窗口四条边和目标都相差不到 3 点时，再按同一个动作，就沿贴着的那条边找有重叠的相邻屏，换成左右或上下镜像的布局；那边没有屏就不动。
+- **App 组合在后台打开 App，等窗口出现。** 没开的 App 用 `NSWorkspace` 打开但不切到前台，每 0.3 秒找一次窗口，最多等 15 秒。屏幕按显示器名字找，没接就放主屏。保存当前排布时按 `CGWindowList` 里窗口的前后顺序排列 App，取每个 App 的主窗口，正好落在某个布局上的记成那个布局，否则按可用区域的百分比记。
+- **签名只认 Bundle ID，所以更新不用重新授权。** 没有付费开发者证书，只能临时签名（ad-hoc），每次构建签名指纹都不同；系统默认按签名记辅助功能授权，换个版本就不认了。所以签名的指定要求写成 `identifier "io.github.maxiaoyancn.tessera"`，系统按 Bundle ID 记授权。
+- **授权状态靠通知加轮询。** 系统改辅助功能列表时会发分布式通知 `com.apple.accessibility.api`，但 `AXIsProcessTrusted()` 要过一会儿才变，所以另加 1.5 秒一次的轮询兜底。拿到权限后才装全局鼠标监听，之前装了也收不到事件。
+- **设置分开存，导入整体换。** 偏好设置存 `UserDefaults`，快捷键、自定义布局、App 组合各存一份带版本号的 JSON（`shortcuts.v1`、`customLayouts.v1`、`workspaces.v1`）。导出导入用同一个带版本号的 `SettingsArchive`，版本对不上就拒绝，不会只导入一半。
+- **只用 Apple 自带的框架。** AppKit 和 SwiftUI 画界面，Carbon 管快捷键，辅助功能接口挪窗口，`SMAppService` 管开机启动；界面语言在运行时切换 `.lproj`，不用重启。没有 Dock 图标（`LSUIElement`），也不联网。
+
+### 代码结构
+
+| 位置 | 作用 |
+| --- | --- |
+| `Sources/TesseraCore/LayoutAction.swift` | 29 个布局动作 |
+| `Sources/TesseraCore/Geometry.swift` | 两套坐标的换算、窗口属于哪块屏、格子、竖屏换算 |
+| `Sources/TesseraCore/WindowEngine.swift` | 执行动作：间距、最小尺寸对齐、还原点、拖走恢复原大小 |
+| `Sources/TesseraCore/EdgeSwitch.swift` | 边缘换屏：相邻的屏、镜像布局 |
+| `Sources/TesseraCore/DragZoneResolver.swift` | 拖拽时鼠标位置对应哪个布局（含 ⇧ 细分模式） |
+| `Sources/TesseraCore/CustomLayout.swift` | 12 × 6 格子上框出的自定义布局 |
+| `Sources/TesseraCore/Workspace.swift` | App 组合：规则、落到哪块屏、保存当前排布 |
+| `Sources/TesseraCore/ShortcutMap.swift` 等 | 快捷键、默认键位、撞键检查（`ShortcutRegistry`、`KeyCombo`、`VirtualKey`） |
+| `Sources/TesseraCore/SettingsArchive.swift` | 偏好设置和导入导出的文件格式 |
+| `Sources/TesseraCore/Display.swift`、`WindowHandle.swift` | 屏幕和窗口的抽象，单测用替身 |
+| `Sources/Tessera/main.swift`、`AppDelegate.swift` | 入口、各模块接线、`tessera://` 链接 |
+| `Sources/Tessera/AXWindow.swift` | 辅助功能接口读写窗口；找最前面的、鼠标下面的窗口；列出屏幕 |
+| `Sources/Tessera/AccessibilityPermission.swift` | 查询和监听辅助功能授权 |
+| `Sources/Tessera/HotkeyCenter.swift` | Carbon 全局快捷键，按原因暂停和恢复 |
+| `Sources/Tessera/ActionPerformer.swift` | 把动作落到最前面的窗口 |
+| `Sources/Tessera/DragSnapController.swift`、`SnapOverlay.swift`、`ScreenCoordinates.swift` | 拖拽贴靠、预览浮层、浮层用的坐标换算 |
+| `Sources/Tessera/WorkspaceRunner.swift` | 应用、保存 App 组合 |
+| `Sources/Tessera/StatusItemController.swift`、`StatusIcon.swift`、`LayoutGlyph.swift`、`KeyEquivalents.swift` | 菜单栏图标和菜单、布局小图标、菜单里显示的快捷键 |
+| `Sources/Tessera/Settings*.swift`、`*Settings.swift`、`ShortcutRecorder.swift`、`Onboarding*.swift` | 设置窗口和欢迎窗口（SwiftUI） |
+| `Sources/Tessera/AppSettings.swift`、`SettingsBackup.swift` | 保存设置、导出导入 |
+| `Sources/Tessera/LoginItem.swift`、`L10n.swift` | 开机启动、界面语言 |
+| `Sources/Tessera/ReadmeImages.swift`、`ReadmeIllustrations.swift`、`Snapshots.swift`、`WindowCapture.swift` | 离屏生成 README 的插图和设置截图 |
+| `Tests/TesseraCoreTests` | 86 个单测（Swift Testing） |
+| `scripts/` | 构建、安装、发版、推送前的个人信息检查 |
+| `Resources/` | Info.plist、图标、中英文文案 |
+
 ## 开发
 
 需要完整的 Xcode 16 或更新（只装命令行工具不够，设置界面用到的 SwiftUI 宏只有 Xcode 带）。第一次用 Xcode 要先在终端接受许可协议：`sudo xcodebuild -license accept`。
@@ -245,8 +404,7 @@ build/app.noindex/Tessera.app/Contents/MacOS/Tessera --readme-images docs/images
 git config core.hooksPath .githooks
 ```
 
-- `Sources/TesseraCore`：纯逻辑，不依赖 AppKit，有单测。布局计算、多屏坐标换算、窗口引擎、拖拽区域判断、快捷键设置、自定义布局、App 组合、设置导入导出。
-- `Sources/Tessera`：菜单栏 App。读写窗口（辅助功能接口）、全局快捷键（Carbon）、拖拽监听、菜单、设置界面。
+代码结构见上面的[技术实现](#技术实现)。
 
 需求文档见 [docs/spec.md](docs/spec.md)，以 [MIT](LICENSE) 许可证开源。
 

@@ -220,6 +220,165 @@ open -g "tessera://perform?layout=Center%20Half" # a custom layout, by name
 open -g "tessera://perform?workspace=Coding"     # an app workspace, by name
 ```
 
+## How it works
+
+### Architecture
+
+```mermaid
+flowchart TB
+    subgraph entry["Entry points"]
+        key["Global shortcut"]
+        drag["Dragging a window"]
+        menu["Menu bar menu"]
+        url["tessera:// link"]
+        prefs["Settings window"]
+    end
+
+    subgraph app["App layer: Sources/Tessera (AppKit + SwiftUI)"]
+        hotkey["HotkeyCenter<br>global shortcuts"]
+        dragctl["DragSnapController<br>watches drags"]
+        status["StatusItemController<br>menu"]
+        delegate["AppDelegate<br>handles links"]
+        settingsui["SettingsWindowController<br>settings UI"]
+        overlay["SnapOverlay<br>frosted preview"]
+        performer["ActionPerformer<br>runs actions"]
+        store["AppSettings<br>stores settings"]
+        axwin["AXWindow<br>moves other apps' windows"]
+        runner["WorkspaceRunner<br>applies workspaces"]
+    end
+
+    subgraph core["Pure logic: Sources/TesseraCore (no AppKit, 86 unit tests)"]
+        resolver["DragZoneResolver<br>cursor → layout"]
+        engine["WindowEngine<br>Geometry · EdgeSwitch<br>frames, gaps, restore, hops"]
+        model["ShortcutRegistry<br>CustomLayout · Workspace<br>SettingsArchive"]
+    end
+
+    subgraph sys["Apple frameworks and system services"]
+        carbon["Carbon<br>global shortcuts"]
+        nsevent["NSEvent<br>global mouse monitor"]
+        ax["Accessibility API<br>window frames"]
+        ws["NSWorkspace · NSScreen<br>CGWindowList"]
+        defaults["UserDefaults<br>settings"]
+        login["SMAppService<br>launch at login"]
+    end
+
+    key --> hotkey
+    drag --> dragctl
+    menu --> status
+    url --> delegate
+    prefs --> settingsui
+
+    dragctl --> overlay
+    hotkey --> performer
+    status --> performer
+    delegate --> performer
+    settingsui --> store
+    performer --> axwin
+    performer --> runner
+
+    dragctl --> resolver
+    dragctl --> engine
+    performer --> engine
+    axwin == "implements WindowHandle" ==> engine
+    runner --> engine
+    store --> model
+    overlay ~~~ resolver
+
+    resolver ~~~ nsevent
+    engine ~~~ ax
+    model ~~~ defaults
+    app -. "uses" .-> sys
+```
+
+Arrows are calls. The thick line means `AXWindow` implements the `WindowHandle` protocol defined in `TesseraCore`; `WindowEngine` works out the target frame and moves the window through it. The bottom row is the system APIs the app layer uses. `TesseraCore` uses only Foundation and CoreGraphics, never AppKit: windows reach it through the `WindowHandle` protocol, and displays are plain `Display` values. The unit tests use stand-in windows and made-up display arrangements, so layouts, multiple displays, display hops and gaps are all tested without a real screen.
+
+### A drag snap, step by step
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor user as You
+    participant drag as DragSnapController
+    participant ax as AXWindow (Accessibility API)
+    participant zone as DragZoneResolver
+    participant engine as WindowEngine
+    participant overlay as SnapOverlay
+
+    user->>drag: Mouse down (NSEvent global monitor)
+    drag->>ax: Which window is under the cursor? Note its frame
+    loop While dragging, at most every 30 ms until confirmed
+        drag->>ax: Read the window frame again
+        Note over drag: Size changed: a resize, ignore this drag<br>Position changed: the window is being moved<br>Neither: maybe selecting text, keep waiting
+    end
+    opt Tessera snapped this window earlier
+        drag->>engine: unsnapFrame
+        engine-->>drag: Size before the snap
+        drag->>ax: Restore that size, cursor at the same spot in the title bar
+    end
+    loop Every mouse move, or when ⇧ goes down or up
+        drag->>zone: Cursor position, ⇧ held or not
+        zone-->>drag: Matching layout and display
+        drag->>engine: previewFrame
+        engine-->>drag: Target frame, gaps included
+        drag->>overlay: Show the preview (converted to AppKit coordinates)
+    end
+    user->>drag: Mouse up
+    drag->>engine: perform(layout, target display)
+    engine->>ax: setFrame: size, then position, then size again
+    ax-->>engine: Read back the actual frame
+    Note over engine: If the app has a minimum size, realign to the real size<br>Remember the frame before the snap, for Restore
+    drag->>overlay: Hide the preview
+```
+
+A shortcut takes a shorter path: Carbon calls `HotkeyCenter`, `ActionPerformer` asks the Accessibility API for the focused window of the frontmost app and hands it to `WindowEngine.perform`, and the rest matches the end of the diagram. The menu and `tessera://` links go through `ActionPerformer` too.
+
+### Key ideas
+
+- **Moving another app's window takes the Accessibility API.** macOS opens the position and size attributes of `AXUIElement` only to apps with this permission. Tessera reads and writes a window's position and size, and also checks whether it's full screen or minimized so it can skip windows it shouldn't touch. It never reads what's inside a window.
+- **A frame is set as size, then position, then size again.** When a window moves from a large display to a smaller one, the first size is capped by the display the window is still on; setting it again after the move gets it right. Chromium and Electron apps with "enhanced user interface" (`AXEnhancedUserInterface`) on animate frame changes and stop halfway, so Tessera turns it off while setting the frame and back on afterwards.
+- **Global shortcuts use Carbon's `RegisterEventHotKey`.** It needs no Input Monitoring permission and doesn't watch every keystroke; the system hands the pressed combination straight to Tessera, so it never leaks into the front app. When an excluded app comes to the front, every shortcut is unregistered so the keys go back to that app; recording a new shortcut in Settings pauses them too.
+- **Two coordinate systems, converted in one place.** The Accessibility API puts the origin at the top left of the main display with y going down; `NSScreen` puts it at the bottom left with y going up. `TesseraCore` does all its math in Accessibility coordinates and converts display frames using the main display's height; only the preview overlay converts back to AppKit coordinates. It still holds when a display sits left of or above the main one and its coordinates go negative.
+- **Every layout is a cell of a grid on the usable area.** The usable area is the display minus the menu bar and the Dock. Cell edges are rounded so neighbors meet exactly, with no gap and no overlap. On a portrait display (taller than wide), column layouts such as thirds and fourths become rows, and sixths become 2 columns × 3 rows. Window gaps: a side touching the display edge is inset by a full gap and a side next to another cell by half, so two neighboring windows end up exactly one gap apart.
+- **When an app won't shrink, Tessera aligns to its real size.** It reads the frame back after setting it. If an app with a minimum width ends up wider than the target, the window stays against whichever display edge the target touches, is centered on the target if it touches neither, and is kept inside the usable area.
+- **Drag snapping only watches mouse events and window frames; it never injects events.** A drag counts as moving a window only if the window's position changes after mouse down; a size change means a resize and no change means dragging inside the window, and neither one snaps. Display borders use half-open ranges, so a border line belongs to one display only. The preview is a borderless overlay that never takes focus or mouse clicks (`NSPanel` + `NSVisualEffectView`).
+- **Restore points live in memory only.** `WindowEngine` remembers each window's frame from before the snap; across several snaps in a row it keeps the earliest, and if the window was moved some other way it starts over from the current frame. Quitting Tessera clears them; no window information is written to disk.
+- **Edge hops trigger when the window is already in that layout.** If all four edges are within 3 points of the target, pressing the same action again looks for an overlapping neighbor display past the edge the window touches and switches to the mirrored layout there; with no display there, nothing moves.
+- **Workspaces open apps in the background and wait for their windows.** An app that isn't running is opened through `NSWorkspace` without coming to the front, and Tessera looks for its window every 0.3 seconds for up to 15 seconds. Displays are matched by name, falling back to the main display. Saving the current arrangement orders apps by their windows' front-to-back order in `CGWindowList` and takes each app's main window; a window that matches a layout is saved as that layout, anything else as percentages of the usable area.
+- **The signature trusts the Bundle ID, so updates keep permission.** Without a paid developer certificate the app is ad hoc signed, and every build has a different signature; macOS records Accessibility permission by signature by default, so a new version would not be recognized. The signature's designated requirement is therefore `identifier "io.github.maxiaoyancn.tessera"`, and macOS records the permission by Bundle ID.
+- **Permission status comes from a notification plus polling.** macOS posts the distributed notification `com.apple.accessibility.api` when the Accessibility list changes, but `AXIsProcessTrusted()` catches up a little later, so a 1.5-second poll backs it up. The global mouse monitor is installed only after permission is granted; installed earlier, it receives nothing.
+- **Settings are stored separately and imported as a whole.** Preferences live in `UserDefaults`; shortcuts, custom layouts and workspaces are each a versioned JSON value (`shortcuts.v1`, `customLayouts.v1`, `workspaces.v1`). Export and import use a single versioned `SettingsArchive`; a file with another version is rejected, so an import never half-applies.
+- **Apple frameworks only.** AppKit and SwiftUI for the interface, Carbon for shortcuts, the Accessibility API for windows, `SMAppService` for launch at login; the interface language switches `.lproj` at runtime with no restart. There's no Dock icon (`LSUIElement`) and no networking.
+
+### Code layout
+
+| Path | What it does |
+| --- | --- |
+| `Sources/TesseraCore/LayoutAction.swift` | The 29 layout actions |
+| `Sources/TesseraCore/Geometry.swift` | Converting between the two coordinate systems, which display a window is on, grid cells, portrait displays |
+| `Sources/TesseraCore/WindowEngine.swift` | Performing actions: gaps, minimum-size alignment, restore points, restoring size on drag out |
+| `Sources/TesseraCore/EdgeSwitch.swift` | Edge hops: neighboring displays, mirrored layouts |
+| `Sources/TesseraCore/DragZoneResolver.swift` | Which layout the cursor points at during a drag (including ⇧ fine mode) |
+| `Sources/TesseraCore/CustomLayout.swift` | Custom layouts drawn on a 12 × 6 grid |
+| `Sources/TesseraCore/Workspace.swift` | Workspaces: rules, which display each lands on, saving the current arrangement |
+| `Sources/TesseraCore/ShortcutMap.swift` and friends | Shortcuts, default keys, conflict checks (`ShortcutRegistry`, `KeyCombo`, `VirtualKey`) |
+| `Sources/TesseraCore/SettingsArchive.swift` | Preferences and the export/import file format |
+| `Sources/TesseraCore/Display.swift`, `WindowHandle.swift` | Display and window abstractions, with stand-ins in the tests |
+| `Sources/Tessera/main.swift`, `AppDelegate.swift` | Entry point, wiring the modules together, `tessera://` links |
+| `Sources/Tessera/AXWindow.swift` | Reading and moving windows through the Accessibility API; finding the front window and the window under the cursor; listing displays |
+| `Sources/Tessera/AccessibilityPermission.swift` | Checking and watching Accessibility permission |
+| `Sources/Tessera/HotkeyCenter.swift` | Carbon global shortcuts, paused and resumed by reason |
+| `Sources/Tessera/ActionPerformer.swift` | Applying an action to the front window |
+| `Sources/Tessera/DragSnapController.swift`, `SnapOverlay.swift`, `ScreenCoordinates.swift` | Drag snapping, the preview overlay, and its coordinate conversion |
+| `Sources/Tessera/WorkspaceRunner.swift` | Applying and saving workspaces |
+| `Sources/Tessera/StatusItemController.swift`, `StatusIcon.swift`, `LayoutGlyph.swift`, `KeyEquivalents.swift` | Menu bar icon and menu, layout glyphs, shortcuts shown in the menu |
+| `Sources/Tessera/Settings*.swift`, `*Settings.swift`, `ShortcutRecorder.swift`, `Onboarding*.swift` | Settings and welcome windows (SwiftUI) |
+| `Sources/Tessera/AppSettings.swift`, `SettingsBackup.swift` | Storing settings, export and import |
+| `Sources/Tessera/LoginItem.swift`, `L10n.swift` | Launch at login, interface language |
+| `Sources/Tessera/ReadmeImages.swift`, `ReadmeIllustrations.swift`, `Snapshots.swift`, `WindowCapture.swift` | Rendering the README illustrations and settings screenshots off screen |
+| `Tests/TesseraCoreTests` | 86 unit tests (Swift Testing) |
+| `scripts/` | Build, install, release, and the personal-info check before pushing |
+| `Resources/` | Info.plist, icon, English and Chinese strings |
+
 ## Development
 
 You need the full Xcode 16 or later (the Command Line Tools alone aren't enough: the SwiftUI macros used by the settings window only ship with Xcode). The first time, accept the Xcode license in Terminal: `sudo xcodebuild -license accept`.
@@ -245,8 +404,7 @@ build/app.noindex/Tessera.app/Contents/MacOS/Tessera --readme-images docs/images
 git config core.hooksPath .githooks
 ```
 
-- `Sources/TesseraCore`: pure logic with unit tests, no AppKit. Layout geometry, multi-display coordinates, the window engine, drag zones, shortcut settings, custom layouts, app workspaces, settings export/import.
-- `Sources/Tessera`: the menu bar app. Reading and writing windows (Accessibility API), global shortcuts (Carbon), drag monitoring, menus, settings.
+For the code layout, see [How it works](#how-it-works) above.
 
 The requirements are in [docs/spec.md](docs/spec.md) (Chinese). Released under the [MIT](LICENSE) license.
 
