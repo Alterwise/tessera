@@ -479,6 +479,6 @@ enum AppInfo {
     }
 
     static var copyright: String {
-        Bundle.main.object(forInfoDictionaryKey: "NSHumanReadableCopyright") as? String ?? "© maxiaoyancn"
+        Bundle.main.object(forInfoDictionaryKey: "NSHumanReadableCopyright") as? String ?? "© YourAnotherChoice"
     }
 }

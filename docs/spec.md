@@ -148,6 +148,7 @@ Tessera 是一个常驻菜单栏的 macOS 小工具（不占 Dock）。第一次
 | 追加 | 签名 | 不用证书。所有构建一律临时签名；作者自己也从 Release 下载安装 |
 | 追加 | 授权保留 | 签名的指定要求只认 Bundle ID，更新后不用重新授权（接受「同 Bundle ID 的程序也能拿到权限」这个代价） |
 | 追加 | 仓库归属 | 仓库已公开，2026-12-15 从个人名下转到组织：YourAnotherChoice/tessera。Bundle ID 仍用 io.github.maxiaoyancn.tessera，不跟着改：改了已经装好的 Tessera 要重新授权，设置也会丢 |
+| 追加 | 版权人 | 改成 YourAnotherChoice：LICENSE、Info.plist 的版权字段、「关于」页 |
 
 ## 默认决定（没单独问，请作者过目）
 
@@ -257,7 +258,7 @@ App 层（启动 App 并等窗口、设置界面、预览框颜色、要按住�
 - **本机安装**（开发自测用）：安装脚本一条命令完成编译、临时签名、拷进 /Applications、重启 App，只编本机芯片。
 - **发版**：发版脚本按 VERSION 文件的版本号构建 Release 版（通用二进制）、临时签名、用 ditto 打成 zip，先跑个人信息检查，再用 gh 创建 GitHub Release（标签 v<版本号>）并上传 zip。不做 dmg。
 - **个人信息检查**：一个检查脚本扫仓库里所有受版本控制的文件和提交作者信息，找本机路径、邮箱、证书名、Team ID 这类内容，扫到就报出文件和行号并失败。提交作者邮箱只放行本机 git 配置里登记过的（`tessera.allowedEmail`，不进仓库）；文件内容里出现任何邮箱都拦。通过 git 的 pre-push 钩子在每次 push 前自动跑，发版脚本也会先跑一遍。
-- **LICENSE**：MIT，版权人写 GitHub 用户名 maxiaoyancn。
+- **LICENSE**：MIT，版权人写 YourAnotherChoice（一开始写的是作者的 GitHub 用户名，2026-12-15 仓库转到组织后改的）。
 - **仓库可见性**：先建成私有仓库，改公开由作者自己在 GitHub 上操作。
 - **设置保存**：存在 App 自己的 UserDefaults 里。
 
