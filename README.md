@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/maxiaoyancn/tessera/releases/latest"><b>下载最新版 ›</b></a>
+  <a href="https://github.com/YourAnotherChoice/tessera/releases/latest"><b>下载最新版 ›</b></a>
   &nbsp;&nbsp;&nbsp;&nbsp;
   <a href="#安装">安装说明 ›</a>
   &nbsp;&nbsp;&nbsp;&nbsp;
@@ -155,7 +155,7 @@
 
 需要 macOS 14（Sonoma）或更新，Apple 芯片和 Intel 芯片的 Mac 都可以。
 
-1. 到 [Releases](https://github.com/maxiaoyancn/tessera/releases/latest) 下载 `Tessera-<版本>.zip`，解压后把 `Tessera.app` 拖进「应用程序」。
+1. 到 [Releases](https://github.com/YourAnotherChoice/tessera/releases/latest) 下载 `Tessera-<版本>.zip`，解压后把 `Tessera.app` 拖进「应用程序」。
 2. 第一次打开会被系统拦住，因为这个包没有经过 Apple 公证（作者没有付费开发者账号）。到「系统设置 › 隐私与安全」页面下方点「仍要打开」；或者在终端运行：
    ```bash
    xattr -dr com.apple.quarantine /Applications/Tessera.app
