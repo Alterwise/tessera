@@ -406,7 +406,11 @@ git config core.hooksPath .githooks
 
 代码结构见上面的[技术实现](#技术实现)。
 
-需求文档见 [docs/spec.md](docs/spec.md)，以 [MIT](LICENSE) 许可证开源。
+需求文档见 [docs/spec.md](docs/spec.md)。
+
+## 许可证
+
+[MIT](LICENSE)
 
 ## 联系作者
 
@@ -418,3 +422,9 @@ git config core.hooksPath .githooks
 </p>
 
 App 里也能找到：菜单栏图标 › 关于 Tessera。
+
+## 更多 App
+
+- [Pictor](https://github.com/YourAnotherChoice/pictor)：截图标注，菜单栏里截图、原地标注、贴图，还能录屏、长截图、识别文字。
+
+全部作品见 [YourAnotherChoice](https://github.com/YourAnotherChoice)。

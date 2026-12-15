@@ -406,10 +406,20 @@ git config core.hooksPath .githooks
 
 For the code layout, see [How it works](#how-it-works) above.
 
-The requirements are in [docs/spec.md](docs/spec.md) (Chinese). Released under the [MIT](LICENSE) license.
+The requirements are in [docs/spec.md](docs/spec.md) (Chinese).
+
+## License
+
+[MIT](LICENSE)
 
 ## Contact
 
 Questions, ideas, or just want to say hi? Find me on X: [@neo_yanxiao](https://x.com/neo_yanxiao)
 
 You can also find this in the app: menu bar icon › About Tessera.
+
+## More apps
+
+- [Pictor](https://github.com/YourAnotherChoice/pictor): capture, annotate and pin screenshots from the menu bar, plus screen recording, scrolling capture and text recognition.
+
+See everything at [YourAnotherChoice](https://github.com/YourAnotherChoice).
