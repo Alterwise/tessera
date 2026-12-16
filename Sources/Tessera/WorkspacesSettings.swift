@@ -82,6 +82,8 @@ private struct WorkspaceEditor: View {
     let runner: WorkspaceRunner
     let onRecordingChanged: (Bool) -> Void
     @State private var message: String?
+    /// 点「记下现在的位置」之后的结果说明。
+    @State private var recordResult: String?
 
     var body: some View {
         Form {
@@ -95,6 +97,14 @@ private struct WorkspaceEditor: View {
                     Label(message, systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(.orange)
                         .font(.callout)
+                }
+            }
+
+            if !workspace.rules.isEmpty {
+                Section {
+                    WorkspacePreview(rules: workspace.rules, settings: settings)
+                } header: {
+                    Text(L10n.text("settings.workspaces.preview"))
                 }
             }
 
@@ -113,10 +123,26 @@ private struct WorkspaceEditor: View {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
                         Button(L10n.text("settings.workspaces.addApp")) { addApp() }
-                        Button(L10n.text("settings.workspaces.replace")) { workspace.rules = runner.captureCurrentArrangement() }
+                        Menu {
+                            Button(L10n.text("settings.workspaces.replace")) {
+                                workspace.rules = runner.captureCurrentArrangement()
+                                recordResult = nil
+                            }
+                        } label: {
+                            Text(L10n.text("settings.workspaces.record"))
+                        } primaryAction: {
+                            recordPositions()
+                        }
+                        .fixedSize()
+                        .disabled(workspace.rules.isEmpty)
                         Spacer()
                         Button(L10n.text("settings.workspaces.apply")) { runner.apply(workspace.id) }
                             .keyboardShortcut(.defaultAction)
+                    }
+                    if let recordResult {
+                        Label(recordResult, systemImage: "checkmark.circle.fill")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
                     }
                     SettingFooter(text: L10n.text("settings.workspaces.footer"))
                 }
@@ -133,6 +159,19 @@ private struct WorkspaceEditor: View {
         }
         workspace.shortcut = combo
         message = nil
+    }
+
+    /// 组合里的 App 按现在摆的样子记下（屏和位置），没开的保持原样。
+    private func recordPositions() {
+        let result = runner.currentPositions(for: workspace.rules)
+        workspace.rules = result.rules
+        let recorded = workspace.rules.count - result.missing.count
+        if result.missing.isEmpty {
+            recordResult = L10n.format(recorded == 1 ? "settings.workspaces.recordedOne" : "settings.workspaces.recorded", recorded)
+        } else {
+            recordResult = L10n.format("settings.workspaces.recordedMissing", recorded,
+                                       result.missing.joined(separator: L10n.text("settings.workspaces.listSeparator")))
+        }
     }
 
     private func addApp() {
@@ -174,6 +213,117 @@ private struct WorkspaceRow: View {
     }
 }
 
+/// 一条规则的显示器在菜单里怎么选：主屏（跟着主屏走），或者某块具体的屏（UUID + 名字）。
+private enum DisplayChoice: Hashable {
+    case main
+    case saved(uuid: String?, name: String?)
+
+    init(_ display: Display) {
+        self = .saved(uuid: display.uuid.isEmpty ? nil : display.uuid, name: display.name.isEmpty ? nil : display.name)
+    }
+}
+
+/// 组合预览：按显示器真实的摆放画出每块屏，每个 App 落在哪一块画一个框和图标。记的屏没接、改放主屏的画成橙色。
+private struct WorkspacePreview: View {
+    let rules: [WorkspaceRule]
+    let settings: AppSettings
+
+    var body: some View {
+        let displays = Displays.current()
+        let engine = WindowEngine()
+        engine.gap = CGFloat(settings.gap)
+        let items = engine.previewFrames(for: rules, displays: displays, customLayouts: settings.customLayouts)
+        let fallbackCount = items.filter(\.isFallback).count
+        return VStack(alignment: .leading, spacing: 8) {
+            DisplayMap(displays: displays, items: items)
+                .aspectRatio(aspectRatio(of: displays), contentMode: .fit)
+                .frame(maxWidth: .infinity, maxHeight: 170)
+            if fallbackCount > 0 {
+                Label(L10n.format(fallbackCount == 1 ? "settings.workspaces.previewFallbackOne" : "settings.workspaces.previewFallback",
+                                  fallbackCount), systemImage: "exclamationmark.triangle.fill")
+                    .font(.callout)
+                    .foregroundStyle(.orange)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    /// 所有屏合起来的宽高比，预览按它定高度，不留大片空白；太扁、太高的收一收。
+    private func aspectRatio(of displays: [Display]) -> CGFloat {
+        let bounds = displays.axFrames.reduce(CGRect.null) { $0.union($1) }
+        guard !bounds.isNull, bounds.height > 0 else { return 3 }
+        return min(max(bounds.width / bounds.height, 1.6), 6)
+    }
+}
+
+/// 预览里的屏幕排布图。坐标都是辅助功能坐标，等比缩放到视图里居中。
+private struct DisplayMap: View {
+    let displays: [Display]
+    let items: [WorkspacePreviewItem]
+
+    var body: some View {
+        GeometryReader { geometry in
+            map(MapScale(frames: displays.axFrames, size: geometry.size))
+        }
+    }
+
+    private func map(_ scale: MapScale) -> some View {
+        let labels = DisplayNaming.labels(for: displays)
+        return ZStack(alignment: .topLeading) {
+            ForEach(Array(displays.axFrames.enumerated()), id: \.offset) { index, frame in
+                let rect = scale.place(frame).insetBy(dx: 1.5, dy: 1.5)
+                RoundedRectangle(cornerRadius: 5)
+                    .fill(Color.primary.opacity(0.05))
+                    .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.primary.opacity(0.25), lineWidth: 1))
+                    .overlay(alignment: .bottomLeading) {
+                        Text(labels[index])
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .padding(4)
+                    }
+                    .frame(width: max(rect.width, 1), height: max(rect.height, 1))
+                    .offset(x: rect.minX, y: rect.minY)
+            }
+            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                let rect = scale.place(item.frame).insetBy(dx: 2.5, dy: 2.5)
+                let tint = item.isFallback ? Color.orange : Color.accentColor
+                RoundedRectangle(cornerRadius: 4)
+                    .fill(tint.opacity(0.18))
+                    .overlay(RoundedRectangle(cornerRadius: 4).stroke(tint.opacity(0.8), lineWidth: 1))
+                    .overlay {
+                        AppIcon(bundleID: item.bundleID, size: max(10, min(24, min(rect.width, rect.height) - 6)))
+                    }
+                    .frame(width: max(rect.width, 1), height: max(rect.height, 1))
+                    .offset(x: rect.minX, y: rect.minY)
+            }
+        }
+    }
+}
+
+/// 把所有屏的外框等比缩放进视图并居中。
+private struct MapScale {
+    let factor: CGFloat
+    let offset: CGPoint
+
+    init(frames: [CGRect], size: CGSize) {
+        let bounds = frames.reduce(CGRect.null) { $0.union($1) }
+        guard !bounds.isNull, bounds.width > 0, bounds.height > 0 else {
+            factor = 0
+            offset = .zero
+            return
+        }
+        factor = min(size.width / bounds.width, size.height / bounds.height)
+        offset = CGPoint(x: (size.width - bounds.width * factor) / 2 - bounds.minX * factor,
+                         y: (size.height - bounds.height * factor) / 2 - bounds.minY * factor)
+    }
+
+    func place(_ rect: CGRect) -> CGRect {
+        CGRect(x: rect.minX * factor + offset.x, y: rect.minY * factor + offset.y,
+               width: rect.width * factor, height: rect.height * factor)
+    }
+}
+
 /// 一条规则的位置在菜单里怎么选。区域是旧数据或手工改出来的，只显示、不能从菜单里选。
 private enum PlacementChoice: Hashable {
     case action(LayoutAction)
@@ -187,49 +337,52 @@ private struct RuleRow: View {
     let settings: AppSettings
     let onDelete: () -> Void
 
+    /// 两行：上面 App 名字，下面「哪块屏」和「什么位置」两个菜单，显示器名字长也挤不到 App 名字。
     var body: some View {
-        HStack(spacing: 8) {
-            AppIcon(bundleID: rule.bundleID, size: 22)
-            Text(rule.appName)
-                .lineLimit(1)
-                .truncationMode(.tail)
+        HStack(alignment: .center, spacing: 10) {
+            AppIcon(bundleID: rule.bundleID, size: 28)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(rule.appName)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                HStack(spacing: 6) {
+                    Picker("", selection: display) {
+                        Text(L10n.text("settings.workspaces.mainDisplay")).tag(DisplayChoice.main)
+                        ForEach(displayOptions, id: \.choice) { option in
+                            Text(option.title).tag(option.choice)
+                        }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                    Picker("", selection: choice) {
+                        ForEach(ActionGroup.allCases.filter { $0 != .other && $0 != .displays }) { group in
+                            Section(group.title) {
+                                ForEach(group.actions, id: \.self) { action in
+                                    Text(action.title).tag(PlacementChoice.action(action))
+                                }
+                            }
+                        }
+                        Divider()
+                        Text(LayoutAction.maximize.title).tag(PlacementChoice.action(.maximize))
+                        if !settings.customLayouts.isEmpty {
+                            Section(L10n.text("group.custom")) {
+                                ForEach(settings.customLayouts) { layout in
+                                    Text(layout.name).tag(PlacementChoice.customLayout(layout.id))
+                                }
+                            }
+                        }
+                        if case .region = rule.placement {
+                            Text(placementTitle).tag(PlacementChoice.region)
+                        }
+                        if case let .customLayout(id) = rule.placement, !settings.customLayouts.contains(where: { $0.id == id }) {
+                            Text(placementTitle).tag(PlacementChoice.customLayout(id))
+                        }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                }
+            }
             Spacer(minLength: 4)
-
-            Picker("", selection: $rule.displayName) {
-                Text(L10n.text("settings.workspaces.mainDisplay")).tag(String?.none)
-                ForEach(displayNames, id: \.self) { name in
-                    Text(name).tag(String?.some(name))
-                }
-            }
-            .labelsHidden()
-            .fixedSize()
-
-            Picker("", selection: choice) {
-                ForEach(ActionGroup.allCases.filter { $0 != .other && $0 != .displays }) { group in
-                    Section(group.title) {
-                        ForEach(group.actions, id: \.self) { action in
-                            Text(action.title).tag(PlacementChoice.action(action))
-                        }
-                    }
-                }
-                Divider()
-                Text(LayoutAction.maximize.title).tag(PlacementChoice.action(.maximize))
-                if !settings.customLayouts.isEmpty {
-                    Section(L10n.text("group.custom")) {
-                        ForEach(settings.customLayouts) { layout in
-                            Text(layout.name).tag(PlacementChoice.customLayout(layout.id))
-                        }
-                    }
-                }
-                if case .region = rule.placement {
-                    Text(placementTitle).tag(PlacementChoice.region)
-                }
-                if case let .customLayout(id) = rule.placement, !settings.customLayouts.contains(where: { $0.id == id }) {
-                    Text(placementTitle).tag(PlacementChoice.customLayout(id))
-                }
-            }
-            .labelsHidden()
-            .fixedSize()
 
             Button(action: onDelete) {
                 Image(systemName: "minus.circle.fill")
@@ -258,11 +411,43 @@ private struct RuleRow: View {
             })
     }
 
-    /// 现在接着的显示器，加上规则里记的那块（没接时也显示出来，免得选项里找不到）。
-    private var displayNames: [String] {
-        var names = NSScreen.screens.map(\.localizedName)
-        if let saved = rule.displayName, !names.contains(saved) { names.append(saved) }
-        return names
+    /// 现在接着的显示器（同型号的加编号），加上规则里记的那块（没接时标「未连接」，免得选项里找不到）。
+    private var displayOptions: [(choice: DisplayChoice, title: String)] {
+        let displays = Displays.current()
+        var options = zip(displays, DisplayNaming.labels(for: displays)).map { display, label in
+            (choice: DisplayChoice(display), title: label)
+        }
+        let current = currentDisplay
+        if case let .saved(_, name) = current, !options.contains(where: { $0.choice == current }) {
+            options.append((choice: current, title: L10n.format("settings.workspaces.notConnected", name ?? "?")))
+        }
+        return options
+    }
+
+    /// 规则现在落在哪个选项上：没记屏是「主屏」；记的屏接着就是那块；没接就是规则自己记的那块（未连接）。
+    private var currentDisplay: DisplayChoice {
+        let hasUUID = !(rule.displayUUID ?? "").isEmpty, hasName = !(rule.displayName ?? "").isEmpty
+        guard hasUUID || hasName else { return .main }
+        let displays = Displays.current()
+        if let (display, isFallback) = WorkspacePlanner.display(for: rule, among: displays), !isFallback {
+            return DisplayChoice(display)
+        }
+        return .saved(uuid: rule.displayUUID, name: rule.displayName)
+    }
+
+    private var display: Binding<DisplayChoice> {
+        Binding(
+            get: { currentDisplay },
+            set: { newValue in
+                switch newValue {
+                case .main:
+                    rule.displayName = nil
+                    rule.displayUUID = nil
+                case let .saved(uuid, name):
+                    rule.displayName = name
+                    rule.displayUUID = uuid
+                }
+            })
     }
 
     private var placementTitle: String {

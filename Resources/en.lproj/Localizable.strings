@@ -112,10 +112,10 @@
 "settings.workspaces.newName" = "Workspace %d";
 "settings.workspaces.noRules" = "No apps in this workspace yet.";
 "settings.workspaces.addApp" = "Add App…";
-"settings.workspaces.replace" = "Replace with Current Windows";
+"settings.workspaces.replace" = "Replace with All Open Apps";
 "settings.workspaces.apply" = "Apply";
 "settings.workspaces.rules" = "Apps";
-"settings.workspaces.footer" = "Applying a workspace moves the front window of each app to its spot. Apps that aren’t running are opened first (Tessera waits up to 15 seconds for a window). If a display isn’t connected, the window goes to the main display.";
+"settings.workspaces.footer" = "Applying a workspace moves the front window of each app to its display and spot. Apps that aren’t running are opened first (Tessera waits up to 15 seconds for a window). Displays are recognized by model and serial number, so unplugging one or using another port doesn’t matter; if a display isn’t connected, the window goes to the main display. Arrange your windows, then click Save Current Positions to store where each app in the workspace is now.";
 "settings.workspaces.mainDisplay" = "Main display";
 "settings.workspaces.missingLayout" = "(Deleted layout)";
 "settings.workspaces.region" = "Area %d%%, %d%%, %d×%d%%";
@@ -159,3 +159,12 @@
 "settings.about.source" = "Source code";
 "settings.about.license" = "License";
 "settings.about.qrMissing" = "QR code coming soon";
+"settings.workspaces.preview" = "Preview";
+"settings.workspaces.previewFallback" = "%d apps are set for a display that isn’t connected and will go on the main display (shown in orange).";
+"settings.workspaces.record" = "Save Current Positions";
+"settings.workspaces.recorded" = "Saved the current display and position of %d apps.";
+"settings.workspaces.recordedOne" = "Saved the current display and position of %d app.";
+"settings.workspaces.recordedMissing" = "Saved positions for %d. Not open or minimized, so left as before: %@.";
+"settings.workspaces.listSeparator" = ", ";
+"settings.workspaces.notConnected" = "%@ (not connected)";
+"settings.workspaces.previewFallbackOne" = "%d app is set for a display that isn’t connected and will go on the main display (shown in orange).";

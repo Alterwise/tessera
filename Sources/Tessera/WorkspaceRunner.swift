@@ -19,17 +19,19 @@ final class WorkspaceRunner {
         guard let workspace = settings.workspaces.first(where: { $0.id == id }) else { return }
         Task { @MainActor in
             for rule in workspace.rules {
-                guard let target = WorkspacePlanner.target(for: rule, displays: Displays.current(),
-                                                           customLayouts: settings.customLayouts),
+                // 没有固定位置的规则（布局被删了）不去打开 App。
+                guard WorkspacePlanner.target(for: rule, displays: Displays.current(),
+                                              customLayouts: settings.customLayouts) != nil,
                       let window = await frontWindow(of: rule.bundleID) else { continue }
-                // 等窗口期间显示器可能变了，按最新的排布算。
+                // 等窗口期间显示器可能插拔过，按最新的排布重新认屏（UUID、名字，都认不出就放主屏）。
                 let displays = Displays.current()
-                let display = displays.first { $0.name == target.display.name } ?? target.display
+                guard let target = WorkspacePlanner.target(for: rule, displays: displays,
+                                                           customLayouts: settings.customLayouts) else { continue }
                 switch target.placement {
                 case let .action(action):
-                    engine.perform(action, on: window, displays: displays, targetDisplay: display)
+                    engine.perform(action, on: window, displays: displays, targetDisplay: target.display)
                 case let .region(region):
-                    engine.perform(region: region, on: window, displays: displays, targetDisplay: display)
+                    engine.perform(region: region, on: window, displays: displays, targetDisplay: target.display)
                 }
             }
         }
@@ -48,6 +50,24 @@ final class WorkspaceRunner {
             return WindowSnapshot(bundleID: bundleID, appName: app.localizedName ?? bundleID, frame: window.frame)
         }
         return engine.capture(snapshots, displays: Displays.current(), customLayouts: settings.customLayouts)
+    }
+
+    /// 记下现在的位置：组合里每个开着的 App，按它最前面那扇窗口现在所在的屏和位置更新；没开的（或窗口最小化了）保持原样。
+    /// 返回更新后的规则，和没记上的 App 名字。
+    func currentPositions(for rules: [WorkspaceRule]) -> (rules: [WorkspaceRule], missing: [String]) {
+        var windows: [String: CGRect] = [:]
+        var missing: [String] = []
+        for rule in rules {
+            if let app = NSRunningApplication.runningApplications(withBundleIdentifier: rule.bundleID).first,
+               let window = AppWindows.front(of: app.processIdentifier) {
+                windows[rule.bundleID] = window.frame
+            } else {
+                missing.append(rule.appName)
+            }
+        }
+        let updated = engine.recapture(rules, windows: windows, displays: Displays.current(),
+                                       customLayouts: settings.customLayouts)
+        return (updated, missing)
     }
 
     /// 找到 App 最前面的窗口；App 没开就打开它，等窗口出现，最多等 launchTimeout 秒。

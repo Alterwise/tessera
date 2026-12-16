@@ -112,10 +112,10 @@
 "settings.workspaces.newName" = "组合 %d";
 "settings.workspaces.noRules" = "这个组合里还没有 App。";
 "settings.workspaces.addApp" = "添加 App…";
-"settings.workspaces.replace" = "用当前窗口替换";
+"settings.workspaces.replace" = "换成现在开着的全部 App";
 "settings.workspaces.apply" = "应用";
 "settings.workspaces.rules" = "App";
-"settings.workspaces.footer" = "应用组合时，把每个 App 最前面的窗口摆到指定位置。没开的 App 会先打开（最多等 15 秒让窗口出现）。指定的显示器没接时，放到主屏。";
+"settings.workspaces.footer" = "应用组合时，把每个 App 最前面的窗口摆到指定的显示器和位置，没开的 App 会先打开（最多等 15 秒让窗口出现）。显示器按型号和序列号认，重新插拔、换接口也认得出；指定的显示器没接时，放到主屏。先把窗口摆好，再点「记下现在的位置」，组合里的 App 就按现在的样子记下。";
 "settings.workspaces.mainDisplay" = "主屏";
 "settings.workspaces.missingLayout" = "（布局已删除）";
 "settings.workspaces.region" = "区域 %d%%，%d%%，%d×%d%%";
@@ -159,3 +159,12 @@
 "settings.about.source" = "源代码";
 "settings.about.license" = "许可证";
 "settings.about.qrMissing" = "二维码稍后提供";
+"settings.workspaces.preview" = "预览";
+"settings.workspaces.previewFallback" = "%d 个 App 记的显示器现在没接，会先放到主屏（橙色的）。";
+"settings.workspaces.record" = "记下现在的位置";
+"settings.workspaces.recorded" = "已按现在的样子记下 %d 个 App 的显示器和位置。";
+"settings.workspaces.recordedOne" = "已按现在的样子记下 %d 个 App 的显示器和位置。";
+"settings.workspaces.recordedMissing" = "已记下 %d 个 App；%@ 没开或窗口最小化了，保持原样。";
+"settings.workspaces.listSeparator" = "、";
+"settings.workspaces.notConnected" = "%@（未连接）";
+"settings.workspaces.previewFallbackOne" = "%d 个 App 记的显示器现在没接，会先放到主屏（橙色的）。";

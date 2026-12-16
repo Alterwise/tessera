@@ -132,7 +132,17 @@ enum FocusedWindow {
 /// 当前所有显示器，主屏（有菜单栏的那块）排第一。
 enum Displays {
     static func current() -> [Display] {
-        NSScreen.screens.map { Display(frame: $0.frame, visibleFrame: $0.visibleFrame, name: $0.localizedName) }
+        NSScreen.screens.map {
+            Display(frame: $0.frame, visibleFrame: $0.visibleFrame, name: $0.localizedName, uuid: uuid(of: $0))
+        }
+    }
+
+    /// 显示器的 UUID：由厂商、型号、序列号算出来，同一块屏重新插拔、重启后不变。拿不到时为空字符串。
+    private static func uuid(of screen: NSScreen) -> String {
+        guard let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber,
+              let uuid = CGDisplayCreateUUIDFromDisplayID(CGDirectDisplayID(number.uint32Value))?.takeRetainedValue(),
+              let string = CFUUIDCreateString(nil, uuid) else { return "" }
+        return string as String
     }
 }
 
