@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/YourAnotherChoice/tessera/releases/latest"><b>下载最新版 ›</b></a>
+  <a href="https://github.com/Alterwise/tessera/releases/latest"><b>下载最新版 ›</b></a>
   &nbsp;&nbsp;&nbsp;&nbsp;
   <a href="#安装">安装说明 ›</a>
   &nbsp;&nbsp;&nbsp;&nbsp;
@@ -155,7 +155,7 @@
 
 需要 macOS 14（Sonoma）或更新，Apple 芯片和 Intel 芯片的 Mac 都可以。
 
-1. 到 [Releases](https://github.com/YourAnotherChoice/tessera/releases/latest) 下载 `Tessera-<版本>.zip`，解压后把 `Tessera.app` 拖进「应用程序」。
+1. 到 [Releases](https://github.com/Alterwise/tessera/releases/latest) 下载 `Tessera-<版本>.zip`，解压后把 `Tessera.app` 拖进「应用程序」。
 2. 第一次打开会被系统拦住，因为这个包没有经过 Apple 公证（作者没有付费开发者账号）。到「系统设置 › 隐私与安全」页面下方点「仍要打开」；或者在终端运行：
    ```bash
    xattr -dr com.apple.quarantine /Applications/Tessera.app
@@ -425,6 +425,6 @@ App 里也能找到：菜单栏图标 › 关于 Tessera。
 
 ## 更多 App
 
-- [Pictor](https://github.com/YourAnotherChoice/pictor)：截图标注，菜单栏里截图、原地标注、贴图，还能录屏、长截图、识别文字。
+- [Pictor](https://github.com/Alterwise/pictor)：截图标注，菜单栏里截图、原地标注、贴图，还能录屏、长截图、识别文字。
 
-全部作品见 [YourAnotherChoice](https://github.com/YourAnotherChoice)。
+全部作品见 [Alterwise](https://github.com/Alterwise)。

@@ -414,7 +414,7 @@ private struct AboutSettings: View {
 
             Section {
                 LabeledContent(L10n.text("settings.about.source")) {
-                    Link("github.com/YourAnotherChoice/tessera", destination: AuthorContact.repositoryURL)
+                    Link("github.com/Alterwise/tessera", destination: AuthorContact.repositoryURL)
                 }
                 LabeledContent(L10n.text("settings.about.license"), value: "MIT")
             } footer: {
@@ -441,7 +441,7 @@ private struct AboutSettings: View {
 enum AuthorContact {
     static let xHandle = "@neo_yanxiao"
     static let xURL = URL(string: "https://x.com/neo_yanxiao")!
-    static let repositoryURL = URL(string: "https://github.com/YourAnotherChoice/tessera")!
+    static let repositoryURL = URL(string: "https://github.com/Alterwise/tessera")!
 }
 
 /// 微信二维码：图片打包在 App 里（Resources/wechat-qr.png），白底圆角，深色模式下也扫得出来。
@@ -479,6 +479,6 @@ enum AppInfo {
     }
 
     static var copyright: String {
-        Bundle.main.object(forInfoDictionaryKey: "NSHumanReadableCopyright") as? String ?? "© YourAnotherChoice"
+        Bundle.main.object(forInfoDictionaryKey: "NSHumanReadableCopyright") as? String ?? "© Alterwise"
     }
 }

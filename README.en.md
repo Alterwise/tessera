@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/YourAnotherChoice/tessera/releases/latest"><b>Download ›</b></a>
+  <a href="https://github.com/Alterwise/tessera/releases/latest"><b>Download ›</b></a>
   &nbsp;&nbsp;&nbsp;&nbsp;
   <a href="#install">How to install ›</a>
   &nbsp;&nbsp;&nbsp;&nbsp;
@@ -155,7 +155,7 @@ Shortcuts act on the front window. On a display in portrait orientation, thirds,
 
 Requires macOS 14 (Sonoma) or later, on a Mac with Apple silicon or an Intel processor.
 
-1. Download `Tessera-<version>.zip` from [Releases](https://github.com/YourAnotherChoice/tessera/releases/latest), unzip it and move `Tessera.app` to Applications.
+1. Download `Tessera-<version>.zip` from [Releases](https://github.com/Alterwise/tessera/releases/latest), unzip it and move `Tessera.app` to Applications.
 2. macOS blocks it the first time, because the app isn't notarized by Apple (the author has no paid developer account). Click “Open Anyway” near the bottom of System Settings › Privacy & Security, or run this in Terminal:
    ```bash
    xattr -dr com.apple.quarantine /Applications/Tessera.app
@@ -420,6 +420,6 @@ You can also find this in the app: menu bar icon › About Tessera.
 
 ## More apps
 
-- [Pictor](https://github.com/YourAnotherChoice/pictor): capture, annotate and pin screenshots from the menu bar, plus screen recording, scrolling capture and text recognition.
+- [Pictor](https://github.com/Alterwise/pictor): capture, annotate and pin screenshots from the menu bar, plus screen recording, scrolling capture and text recognition.
 
-See everything at [YourAnotherChoice](https://github.com/YourAnotherChoice).
+See everything at [Alterwise](https://github.com/Alterwise).
