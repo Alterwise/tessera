@@ -28,7 +28,7 @@ enum SettingsTab: String, CaseIterable {
         case .drag: return NSSize(width: 680, height: 560)
         case .shortcuts: return NSSize(width: 680, height: 600)
         case .custom: return NSSize(width: 680, height: 520)
-        case .workspaces: return NSSize(width: 680, height: 700)
+        case .workspaces: return NSSize(width: 680, height: 760)
         case .excluded: return NSSize(width: 680, height: 420)
         // 中文界面放微信二维码，英文界面只有一行 X 链接，高度不一样。
         case .about: return NSSize(width: 680, height: L10n.isChinese ? 600 : 470)

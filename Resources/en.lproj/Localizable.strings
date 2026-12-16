@@ -115,7 +115,7 @@
 "settings.workspaces.replace" = "Replace with All Open Apps";
 "settings.workspaces.apply" = "Apply";
 "settings.workspaces.rules" = "Apps";
-"settings.workspaces.footer" = "Applying a workspace moves the front window of each app to its display and spot. Apps that aren’t running are opened first (Tessera waits up to 15 seconds for a window). Displays are recognized by model and serial number, so unplugging one or using another port doesn’t matter; if a display isn’t connected, the window goes to the main display. Arrange your windows, then click Save Current Positions to store where each app in the workspace is now.";
+"settings.workspaces.footer" = "Applying a workspace moves each app’s front window to its display, desktop and spot, opening apps that aren’t running. If a window is on another desktop, Tessera holds its title bar and switches desktops (the pointer moves, about a second per window). Displays and desktops are matched by their macOS IDs, so replugging or adding, removing and reordering desktops is fine. A missing display falls back to the main one; a removed desktop sets just the display and spot.";
 "settings.workspaces.mainDisplay" = "Main display";
 "settings.workspaces.missingLayout" = "(Deleted layout)";
 "settings.workspaces.region" = "Area %d%%, %d%%, %d×%d%%";
@@ -168,3 +168,14 @@
 "settings.workspaces.listSeparator" = ", ";
 "settings.workspaces.notConnected" = "%@ (not connected)";
 "settings.workspaces.previewFallbackOne" = "%d app is set for a display that isn’t connected and will go on the main display (shown in orange).";
+"settings.workspaces.anyDesktop" = "%@ · Any Desktop";
+"settings.workspaces.desktopItem" = "Desktop %2$d · %1$@";
+"settings.workspaces.desktopMissingItem" = "Desktop removed · %@";
+"settings.workspaces.desktopBadge" = "Desktop %d";
+"settings.workspaces.previewDesktopMissing" = "%d apps are set for a desktop that was removed; only their display and spot will be set (shown in orange).";
+"settings.workspaces.previewDesktopMissingOne" = "%d app is set for a desktop that was removed; only its display and spot will be set (shown in orange).";
+"settings.workspaces.lastIssues" = "Last time:";
+"workspaces.result.title" = "Workspace “%@”";
+"workspaces.result.desktopMissing" = "%@: the saved desktop was removed, so only its display and spot were set.";
+"workspaces.result.noGrab" = "%@: couldn’t find a safe spot to hold the window, so it wasn’t moved to Desktop %d.";
+"workspaces.result.failed" = "%@: couldn’t move it to Desktop %d. Stopped; the apps after it weren’t arranged.";

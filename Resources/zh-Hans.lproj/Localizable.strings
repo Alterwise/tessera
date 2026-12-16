@@ -115,7 +115,7 @@
 "settings.workspaces.replace" = "换成现在开着的全部 App";
 "settings.workspaces.apply" = "应用";
 "settings.workspaces.rules" = "App";
-"settings.workspaces.footer" = "应用组合时，把每个 App 最前面的窗口摆到指定的显示器和位置，没开的 App 会先打开（最多等 15 秒让窗口出现）。显示器按型号和序列号认，重新插拔、换接口也认得出；指定的显示器没接时，放到主屏。先把窗口摆好，再点「记下现在的位置」，组合里的 App 就按现在的样子记下。";
+"settings.workspaces.footer" = "应用组合时，把每个 App 最前面的窗口摆到指定的显示器、桌面和位置，没开的 App 会先打开。选了桌面的，窗口不在那个桌面时，Tessera 会按住标题栏把它切过去（鼠标会动一下，每扇约 1 秒）。显示器和桌面按系统的标识认，插拔、增删、重排后照样认得出；显示器没接放到主屏，桌面删了只摆屏和位置。";
 "settings.workspaces.mainDisplay" = "主屏";
 "settings.workspaces.missingLayout" = "（布局已删除）";
 "settings.workspaces.region" = "区域 %d%%，%d%%，%d×%d%%";
@@ -168,3 +168,14 @@
 "settings.workspaces.listSeparator" = "、";
 "settings.workspaces.notConnected" = "%@（未连接）";
 "settings.workspaces.previewFallbackOne" = "%d 个 App 记的显示器现在没接，会先放到主屏（橙色的）。";
+"settings.workspaces.anyDesktop" = "%@ · 任意桌面";
+"settings.workspaces.desktopItem" = "桌面 %2$d · %1$@";
+"settings.workspaces.desktopMissingItem" = "桌面已删除 · %@";
+"settings.workspaces.desktopBadge" = "桌面 %d";
+"settings.workspaces.previewDesktopMissing" = "%d 个 App 记的桌面已经删了，应用时只摆屏和位置（橙色的）。";
+"settings.workspaces.previewDesktopMissingOne" = "%d 个 App 记的桌面已经删了，应用时只摆屏和位置（橙色的）。";
+"settings.workspaces.lastIssues" = "上次应用：";
+"workspaces.result.title" = "App 组合「%@」";
+"workspaces.result.desktopMissing" = "%@：记的桌面已经删了，只摆了屏和位置。";
+"workspaces.result.noGrab" = "%@：窗口顶部没找到能安全按住的地方，没搬到桌面 %d。";
+"workspaces.result.failed" = "%@：没能搬到桌面 %d，已停下，后面的 App 没有再摆。";

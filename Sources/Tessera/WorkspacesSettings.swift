@@ -84,6 +84,8 @@ private struct WorkspaceEditor: View {
     @State private var message: String?
     /// 点「记下现在的位置」之后的结果说明。
     @State private var recordResult: String?
+    /// 现在每块屏的桌面。打开设置、切换桌面、窗口回到前台时重新读，新加的桌面马上能选。
+    @State private var desktops = Spaces.layout()
 
     var body: some View {
         Form {
@@ -102,7 +104,7 @@ private struct WorkspaceEditor: View {
 
             if !workspace.rules.isEmpty {
                 Section {
-                    WorkspacePreview(rules: workspace.rules, settings: settings)
+                    WorkspacePreview(rules: workspace.rules, settings: settings, desktops: desktops)
                 } header: {
                     Text(L10n.text("settings.workspaces.preview"))
                 }
@@ -113,7 +115,7 @@ private struct WorkspaceEditor: View {
                     Text(L10n.text("settings.workspaces.noRules")).foregroundStyle(.secondary)
                 }
                 ForEach($workspace.rules) { $rule in
-                    RuleRow(rule: $rule, settings: settings) {
+                    RuleRow(rule: $rule, settings: settings, desktops: desktops) {
                         workspace.rules.removeAll { $0.id == rule.id }
                     }
                 }
@@ -144,12 +146,26 @@ private struct WorkspaceEditor: View {
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     }
+                    if let issues = runner.lastIssues[workspace.id], !issues.isEmpty {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(L10n.text("settings.workspaces.lastIssues"))
+                            ForEach(issues, id: \.self) { Text($0) }
+                        }
+                        .font(.callout)
+                        .foregroundStyle(.orange)
+                    }
                     SettingFooter(text: L10n.text("settings.workspaces.footer"))
                 }
                 .padding(.top, 4)
             }
         }
         .formStyle(.grouped)
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.activeSpaceDidChangeNotification)) { _ in
+            desktops = Spaces.layout()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+            desktops = Spaces.layout()
+        }
     }
 
     private func record(_ combo: KeyCombo) {
@@ -213,31 +229,50 @@ private struct WorkspaceRow: View {
     }
 }
 
-/// 一条规则的显示器在菜单里怎么选：主屏（跟着主屏走），或者某块具体的屏（UUID + 名字）。
+/// 一条规则的屏和桌面在菜单里怎么选：主屏（跟着主屏走），或者某块具体的屏（UUID + 名字），可以再指定它的某个桌面。
 private enum DisplayChoice: Hashable {
     case main
-    case saved(uuid: String?, name: String?)
+    case saved(uuid: String?, name: String?, desktop: String?)
 
-    init(_ display: Display) {
-        self = .saved(uuid: display.uuid.isEmpty ? nil : display.uuid, name: display.name.isEmpty ? nil : display.name)
+    init(_ display: Display, desktop: String? = nil) {
+        self = .saved(uuid: display.uuid.isEmpty ? nil : display.uuid, name: display.name.isEmpty ? nil : display.name,
+                      desktop: desktop)
     }
+}
+
+/// 菜单里的一块屏：整块屏（不指定桌面），和它的每个桌面。
+private struct DisplayGroup: Identifiable {
+    let id: String
+    let title: String
+    let whole: DisplayChoice
+    let desktops: [(choice: DisplayChoice, title: String)]
 }
 
 /// 组合预览：按显示器真实的摆放画出每块屏，每个 App 落在哪一块画一个框和图标。记的屏没接、改放主屏的画成橙色。
 private struct WorkspacePreview: View {
     let rules: [WorkspaceRule]
     let settings: AppSettings
+    let desktops: [DisplayDesktops]
 
     var body: some View {
         let displays = Displays.current()
         let engine = WindowEngine()
         engine.gap = CGFloat(settings.gap)
-        let items = engine.previewFrames(for: rules, displays: displays, customLayouts: settings.customLayouts)
+        let items = engine.previewFrames(for: rules, displays: displays, customLayouts: settings.customLayouts,
+                                         desktops: desktops)
         let fallbackCount = items.filter(\.isFallback).count
+        let missingDesktopCount = items.filter { $0.isDesktopMissing && !$0.isFallback }.count
         return VStack(alignment: .leading, spacing: 8) {
             DisplayMap(displays: displays, items: items)
                 .aspectRatio(aspectRatio(of: displays), contentMode: .fit)
-                .frame(maxWidth: .infinity, maxHeight: 170)
+                .frame(maxWidth: .infinity, maxHeight: 120)
+            if missingDesktopCount > 0 {
+                Label(L10n.format(missingDesktopCount == 1 ? "settings.workspaces.previewDesktopMissingOne"
+                                                           : "settings.workspaces.previewDesktopMissing", missingDesktopCount),
+                      systemImage: "exclamationmark.triangle.fill")
+                    .font(.callout)
+                    .foregroundStyle(.orange)
+            }
             if fallbackCount > 0 {
                 Label(L10n.format(fallbackCount == 1 ? "settings.workspaces.previewFallbackOne" : "settings.workspaces.previewFallback",
                                   fallbackCount), systemImage: "exclamationmark.triangle.fill")
@@ -287,12 +322,22 @@ private struct DisplayMap: View {
             }
             ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                 let rect = scale.place(item.frame).insetBy(dx: 2.5, dy: 2.5)
-                let tint = item.isFallback ? Color.orange : Color.accentColor
+                let tint = item.isFallback || item.isDesktopMissing ? Color.orange : Color.accentColor
                 RoundedRectangle(cornerRadius: 4)
                     .fill(tint.opacity(0.18))
                     .overlay(RoundedRectangle(cornerRadius: 4).stroke(tint.opacity(0.8), lineWidth: 1))
                     .overlay {
                         AppIcon(bundleID: item.bundleID, size: max(10, min(24, min(rect.width, rect.height) - 6)))
+                    }
+                    .overlay(alignment: .topLeading) {
+                        if let number = item.desktopNumber, rect.width > 26, rect.height > 26 {
+                            Text(L10n.format("settings.workspaces.desktopBadge", number))
+                                .font(.system(size: 9, weight: .semibold))
+                                .padding(.horizontal, 3)
+                                .background(Capsule().fill(tint.opacity(0.85)))
+                                .foregroundStyle(.white)
+                                .padding(2)
+                        }
                     }
                     .frame(width: max(rect.width, 1), height: max(rect.height, 1))
                     .offset(x: rect.minX, y: rect.minY)
@@ -335,6 +380,7 @@ private enum PlacementChoice: Hashable {
 private struct RuleRow: View {
     @Binding var rule: WorkspaceRule
     let settings: AppSettings
+    let desktops: [DisplayDesktops]
     let onDelete: () -> Void
 
     /// 两行：上面 App 名字，下面「哪块屏」和「什么位置」两个菜单，显示器名字长也挤不到 App 名字。
@@ -348,12 +394,26 @@ private struct RuleRow: View {
                 HStack(spacing: 6) {
                     Picker("", selection: display) {
                         Text(L10n.text("settings.workspaces.mainDisplay")).tag(DisplayChoice.main)
-                        ForEach(displayOptions, id: \.choice) { option in
+                        ForEach(displayGroups) { group in
+                            if group.desktops.isEmpty {
+                                Text(group.title).tag(group.whole)
+                            } else {
+                                Section(group.title) {
+                                    Text(L10n.format("settings.workspaces.anyDesktop", group.title)).tag(group.whole)
+                                    ForEach(group.desktops, id: \.choice) { option in
+                                        Text(option.title).tag(option.choice)
+                                    }
+                                }
+                            }
+                        }
+                        ForEach(extraOptions, id: \.choice) { option in
                             Text(option.title).tag(option.choice)
                         }
                     }
                     .labelsHidden()
-                    .fixedSize()
+                    // 显示器名字加桌面可能很长：最多这么宽，再长就截断，不把整页撑宽。
+                    .frame(maxWidth: 250, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
                     Picker("", selection: choice) {
                         ForEach(ActionGroup.allCases.filter { $0 != .other && $0 != .displays }) { group in
                             Section(group.title) {
@@ -412,27 +472,46 @@ private struct RuleRow: View {
     }
 
     /// 现在接着的显示器（同型号的加编号），加上规则里记的那块（没接时标「未连接」，免得选项里找不到）。
-    private var displayOptions: [(choice: DisplayChoice, title: String)] {
+    /// 现在接着的显示器（同型号的加编号），每块屏下面列出它的桌面（编号和调度中心里一样，按当时的排布现算）。
+    private var displayGroups: [DisplayGroup] {
         let displays = Displays.current()
-        var options = zip(displays, DisplayNaming.labels(for: displays)).map { display, label in
-            (choice: DisplayChoice(display), title: label)
+        return zip(displays, DisplayNaming.labels(for: displays)).map { display, label in
+            let options = DesktopPlanner.desktops(on: display, layout: desktops).map { desktop in
+                (choice: DisplayChoice(display, desktop: desktop.uuid),
+                 title: L10n.format("settings.workspaces.desktopItem", label, desktop.number))
+            }
+            return DisplayGroup(id: display.uuid.isEmpty ? label : display.uuid, title: label,
+                                whole: DisplayChoice(display), desktops: options)
         }
-        let current = currentDisplay
-        if case let .saved(_, name) = current, !options.contains(where: { $0.choice == current }) {
-            options.append((choice: current, title: L10n.format("settings.workspaces.notConnected", name ?? "?")))
-        }
-        return options
     }
 
-    /// 规则现在落在哪个选项上：没记屏是「主屏」；记的屏接着就是那块；没接就是规则自己记的那块（未连接）。
+    /// 规则记的屏没接（标「未连接」），或者记的桌面删了（标「记的桌面已删除」）：也列出来，免得菜单里找不到当前选项。
+    private var extraOptions: [(choice: DisplayChoice, title: String)] {
+        let current = currentDisplay
+        guard case let .saved(_, name, desktop) = current else { return [] }
+        let known = displayGroups.flatMap { [$0.whole] + $0.desktops.map(\.choice) }
+        guard !known.contains(current) else { return [] }
+        let connected = displayGroups.contains { group in
+            if case let .saved(uuid, groupName, _) = group.whole {
+                if case let .saved(ruleUUID, ruleName, _) = current { return uuid == ruleUUID && groupName == ruleName }
+            }
+            return false
+        }
+        if connected, desktop != nil {
+            return [(choice: current, title: "⚠︎ " + L10n.format("settings.workspaces.desktopMissingItem", name ?? "?"))]
+        }
+        return [(choice: current, title: L10n.format("settings.workspaces.notConnected", name ?? "?"))]
+    }
+
+    /// 规则现在落在哪个选项上：没记屏是「主屏」；记的屏接着就是那块（再看桌面在不在）；没接就是规则自己记的那块（未连接）。
     private var currentDisplay: DisplayChoice {
         let hasUUID = !(rule.displayUUID ?? "").isEmpty, hasName = !(rule.displayName ?? "").isEmpty
         guard hasUUID || hasName else { return .main }
         let displays = Displays.current()
         if let (display, isFallback) = WorkspacePlanner.display(for: rule, among: displays), !isFallback {
-            return DisplayChoice(display)
+            return DisplayChoice(display, desktop: rule.desktopUUID)
         }
-        return .saved(uuid: rule.displayUUID, name: rule.displayName)
+        return .saved(uuid: rule.displayUUID, name: rule.displayName, desktop: rule.desktopUUID)
     }
 
     private var display: Binding<DisplayChoice> {
@@ -443,9 +522,11 @@ private struct RuleRow: View {
                 case .main:
                     rule.displayName = nil
                     rule.displayUUID = nil
-                case let .saved(uuid, name):
+                    rule.desktopUUID = nil
+                case let .saved(uuid, name, desktop):
                     rule.displayName = name
                     rule.displayUUID = uuid
+                    rule.desktopUUID = desktop
                 }
             })
     }
