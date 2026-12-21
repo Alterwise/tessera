@@ -3,7 +3,7 @@ import Foundation
 import Testing
 import TesseraCore
 
-/// App 组合。作者的排布：主屏「Ultrawide」x 0～2560，副屏「4K Display」在左边 x -1920～0；可用区域都是 y 30～1080。
+/// App 组合。测试用的排布：主屏「Ultrawide」x 0～2560，副屏「4K Display」在左边 x -1920～0；可用区域都是 y 30～1080。
 @Suite("App 组合")
 struct WorkspaceTests {
     let halfLayout = CustomLayout(id: UUID(), name: "中间一半", region: LayoutRegion(x: 0.25, y: 0, width: 0.5, height: 1), shortcut: nil)

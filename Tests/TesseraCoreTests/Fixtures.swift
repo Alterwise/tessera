@@ -38,6 +38,6 @@ enum Screens {
     static let abovePrimary = Display(frame: CGRect(x: 0, y: 1080, width: 1920, height: 1080),
                                       visibleFrame: CGRect(x: 0, y: 1080, width: 1920, height: 1050))
 
-    /// 作者的排布：带鱼屏是主屏（排第一），副屏在左边。
+    /// 测试用的排布：带鱼屏是主屏（排第一），副屏在左边。
     static let dual = [ultrawide, leftOfPrimary]
 }
