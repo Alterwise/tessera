@@ -27,6 +27,10 @@ enum ReadmeImages {
         defaults.removePersistentDomain(forName: suiteName)
         let settings = AppSettings(defaults: defaults)
         fillSampleData(settings, zh: zh)
+        // App 组合页的预览和显示器菜单画的是「现在接着的屏和桌面」，截图时换成示例屏，不用本机的。
+        Displays.sample = sampleDisplays(zh: zh)
+        Spaces.sample = sampleDesktops
+        defer { Displays.sample = nil; Spaces.sample = nil }
         let runner = WorkspaceRunner(engine: WindowEngine(), settings: settings)
         for tab in [SettingsTab.general, .drag, .custom, .workspaces] {
             if let data = settingsShot(tab, settings: settings, runner: runner) {
@@ -38,6 +42,28 @@ enum ReadmeImages {
 
     // MARK: - 示例数据
 
+    /// 示例屏幕：主屏是一块 4K 外接屏，内建屏摆在它左边、底边对齐。坐标是 AppKit 的（主屏左下角为原点）。
+    static func sampleDisplays(zh: Bool) -> [Display] {
+        [
+            Display(frame: CGRect(x: 0, y: 0, width: 2560, height: 1440),
+                    visibleFrame: CGRect(x: 0, y: 0, width: 2560, height: 1415),
+                    name: sampleExternalName, uuid: "SAMPLE-EXTERNAL"),
+            Display(frame: CGRect(x: -1512, y: 0, width: 1512, height: 982),
+                    visibleFrame: CGRect(x: -1512, y: 0, width: 1512, height: 949),
+                    name: sampleBuiltInName(zh: zh), uuid: "SAMPLE-BUILTIN"),
+        ]
+    }
+
+    /// 示例桌面：外接屏 3 个，内建屏 2 个。
+    static let sampleDesktops = [
+        DisplayDesktops(displayUUID: "SAMPLE-EXTERNAL", desktopUUIDs: ["SAMPLE-D1", "SAMPLE-D2", "SAMPLE-D3"],
+                        currentUUID: "SAMPLE-D1"),
+        DisplayDesktops(displayUUID: "SAMPLE-BUILTIN", desktopUUIDs: ["SAMPLE-D4", "SAMPLE-D5"], currentUUID: "SAMPLE-D4"),
+    ]
+
+    static let sampleExternalName = "4K Display"
+    static func sampleBuiltInName(zh: Bool) -> String { zh ? "内建显示器" : "Built-in Display" }
+
     static func fillSampleData(_ settings: AppSettings, zh: Bool) {
         settings.gap = 8
         let center = CustomLayout(id: UUID(), name: zh ? "中间一半" : "Center Half",
@@ -48,11 +74,14 @@ enum ReadmeImages {
         settings.customLayouts = [center, left40]
         settings.workspaces = [
             Workspace(id: UUID(), name: zh ? "写代码" : "Coding", rules: [
-                WorkspaceRule(bundleID: "com.microsoft.VSCode", appName: "Visual Studio Code", displayName: nil,
+                WorkspaceRule(bundleID: "com.microsoft.VSCode", appName: "Visual Studio Code",
+                              displayName: sampleExternalName, displayUUID: "SAMPLE-EXTERNAL", desktopUUID: "SAMPLE-D2",
                               placement: .action(.leftTwoThirds)),
-                WorkspaceRule(bundleID: "com.google.Chrome", appName: "Google Chrome", displayName: nil,
+                WorkspaceRule(bundleID: "com.google.Chrome", appName: "Google Chrome",
+                              displayName: sampleExternalName, displayUUID: "SAMPLE-EXTERNAL", desktopUUID: "SAMPLE-D2",
                               placement: .action(.rightThird)),
-                WorkspaceRule(bundleID: "com.tinyspeck.slackmacgap", appName: "Slack", displayName: "4K Display",
+                WorkspaceRule(bundleID: "com.tinyspeck.slackmacgap", appName: "Slack",
+                              displayName: sampleBuiltInName(zh: zh), displayUUID: "SAMPLE-BUILTIN",
                               placement: .action(.maximize)),
             ], shortcut: KeyCombo(keyCode: 0x12, modifiers: [.control, .option, .command])),
             Workspace(id: UUID(), name: zh ? "写文档" : "Writing", rules: [

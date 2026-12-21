@@ -118,7 +118,7 @@ Shortcuts act on the front window. On a display in portrait orientation, thirds,
 
 <p align="center">
   Drag across a 12×6 grid to make a layout of your own, and give it a shortcut.<br>
-  Arrange the apps you use together, save them as a workspace, and bring them all back with one keystroke. Apps that aren't running open first.
+  Arrange the apps you use together, save them as a workspace, and bring them all back with one keystroke: each app returns to its own display, desktop and spot. Apps that aren't running open first.
 </p>
 
 <p align="center">
@@ -199,7 +199,7 @@ Some apps set a minimum window width, which can be wider than half of a small sc
 <details>
 <summary>Can it move windows to another desktop (Space)? What about full-screen windows?</summary>
 
-No to both. macOS has no public API for third-party apps to move windows between Spaces, and Tessera leaves full-screen windows alone.
+Shortcuts and dragging don't change desktops; they arrange windows on the current one. App workspaces can: pick “Desktop N · display” for an app, and when you apply the workspace and the window is on another desktop, Tessera holds an empty spot on its title bar and presses the standard macOS shortcuts for switching desktops, ⌃← / ⌃→, to carry it over, just as you would by hand. The pointer moves briefly, about a second per window. If you've turned off or changed those shortcuts in System Settings, the switch can't happen; Tessera stops and shows a notice at the top of the screen. Tessera leaves full-screen windows alone.
 
 </details>
 
@@ -245,12 +245,13 @@ flowchart TB
         store["AppSettings<br>stores settings"]
         axwin["AXWindow<br>moves other apps' windows"]
         runner["WorkspaceRunner<br>applies workspaces"]
+        spaces["Spaces · SpaceMover<br>reads desktops, moves windows to one"]
     end
 
-    subgraph core["Pure logic: Sources/TesseraCore (no AppKit, 86 unit tests)"]
+    subgraph core["Pure logic: Sources/TesseraCore (no AppKit, 115 unit tests)"]
         resolver["DragZoneResolver<br>cursor → layout"]
         engine["WindowEngine<br>Geometry · EdgeSwitch<br>frames, gaps, restore, hops"]
-        model["ShortcutRegistry<br>CustomLayout · Workspace<br>SettingsArchive"]
+        model["ShortcutRegistry<br>CustomLayout · Workspace<br>DesktopPlanner · SettingsArchive"]
     end
 
     subgraph sys["Apple frameworks and system services"]
@@ -258,6 +259,8 @@ flowchart TB
         nsevent["NSEvent<br>global mouse monitor"]
         ax["Accessibility API<br>window frames"]
         ws["NSWorkspace · NSScreen<br>CGWindowList"]
+        skylight["SkyLight read-only calls<br>desktops"]
+        cgevent["CGEvent<br>hold the title bar, switch desktops"]
         defaults["UserDefaults<br>settings"]
         login["SMAppService<br>launch at login"]
     end
@@ -281,16 +284,18 @@ flowchart TB
     performer --> engine
     axwin == "implements WindowHandle" ==> engine
     runner --> engine
+    runner --> spaces
     store --> model
     overlay ~~~ resolver
 
     resolver ~~~ nsevent
     engine ~~~ ax
     model ~~~ defaults
+    spaces ~~~ skylight
     app -. "uses" .-> sys
 ```
 
-Arrows are calls. The thick line means `AXWindow` implements the `WindowHandle` protocol defined in `TesseraCore`; `WindowEngine` works out the target frame and moves the window through it. The bottom row is the system APIs the app layer uses. `TesseraCore` uses only Foundation and CoreGraphics, never AppKit: windows reach it through the `WindowHandle` protocol, and displays are plain `Display` values. The unit tests use stand-in windows and made-up display arrangements, so layouts, multiple displays, display hops and gaps are all tested without a real screen.
+Arrows are calls. The thick line means `AXWindow` implements the `WindowHandle` protocol defined in `TesseraCore`; `WindowEngine` works out the target frame and moves the window through it. The bottom row is the system APIs the app layer uses. `TesseraCore` uses only Foundation and CoreGraphics, never AppKit: windows reach it through the `WindowHandle` protocol, and displays are plain `Display` values. The unit tests use stand-in windows and made-up display and desktop arrangements, so layouts, multiple displays, display hops, gaps and desktop numbering are all tested without a real screen.
 
 ### A drag snap, step by step
 
@@ -343,11 +348,14 @@ A shortcut takes a shorter path: Carbon calls `HotkeyCenter`, `ActionPerformer` 
 - **Drag snapping only watches mouse events and window frames; it never injects events.** A drag counts as moving a window only if the window's position changes after mouse down; a size change means a resize and no change means dragging inside the window, and neither one snaps. Display borders use half-open ranges, so a border line belongs to one display only. The preview is a borderless overlay that never takes focus or mouse clicks (`NSPanel` + `NSVisualEffectView`).
 - **Restore points live in memory only.** `WindowEngine` remembers each window's frame from before the snap; across several snaps in a row it keeps the earliest, and if the window was moved some other way it starts over from the current frame. Quitting Tessera clears them; no window information is written to disk.
 - **Edge hops trigger when the window is already in that layout.** If all four edges are within 3 points of the target, pressing the same action again looks for an overlapping neighbor display past the edge the window touches and switches to the mirrored layout there; with no display there, nothing moves.
-- **Workspaces open apps in the background and wait for their windows.** An app that isn't running is opened through `NSWorkspace` without coming to the front, and Tessera looks for its window every 0.3 seconds for up to 15 seconds. Displays are matched by name, falling back to the main display. Saving the current arrangement orders apps by their windows' front-to-back order in `CGWindowList` and takes each app's main window; a window that matches a layout is saved as that layout, anything else as percentages of the usable area.
+- **Workspaces open apps in the background and wait for their windows.** An app that isn't running is opened through `NSWorkspace` without coming to the front, and Tessera looks for its window every 0.3 seconds for up to 15 seconds. Saving the current arrangement orders apps by their windows' front-to-back order in `CGWindowList` and takes each app's main window; a window that matches a layout is saved as that layout, anything else as percentages of the usable area, along with the display and desktop it's on.
+- **Displays are matched by UUID, with the name as a fallback.** A rule stores the display's UUID (`CGDisplayCreateUUIDFromDisplayID`, derived from vendor, model and serial number), which survives replugging and restarts and tells two identical monitors apart; the “(1)” and “(2)” macOS adds to identical names can swap after replugging, so Tessera doesn't rely on them. If the UUID isn't found it tries the name (the leftmost display wins among duplicates), and failing both it uses the main display and shows that in orange in the settings preview. Workspaces saved by older versions have no UUID and are still matched by name, with no migration.
+- **Desktops are stored by UUID and numbered on the fly.** macOS has no public API for reading desktops. Tessera uses read-only private calls in SkyLight (`SLSCopyManagedDisplaySpaces`, `SLSCopySpacesForWindows`) to read each display's desktops and which desktop a window is on; if those aren't available it falls back to the system's `com.apple.spaces` preferences (the desktop list and current desktop only); if neither works, desktops are unavailable and displays and spots still work. Rules store the desktop's UUID, so adding, removing or reordering desktops doesn't break them; the “Desktop N” number is worked out from the current arrangement each time and matches Mission Control.
+- **Moving to another desktop imitates doing it by hand.** There's no public API, and the private one is refused by macOS 27. Tessera finds an empty spot along the top of the window (whatever is under it must be the window itself, not a button, tab or address bar), holds it, presses ⌃← / ⌃→ to switch desktops so the window comes along, lets go, puts the pointer back, and checks that the window reached the target desktop. Before pressing keys it waits for ⌃⌥⌘ to be released so they don't combine with the simulated ones. With no safe spot to hold, that window is skipped; if the desktop doesn't switch or the window doesn't follow, Tessera stops and doesn't arrange the apps after it. The result appears as a notice at the top of the screen (no notification permission needed) and in the workspace editor. Only the Accessibility permission is used.
 - **The signature trusts the Bundle ID, so updates keep permission.** Without a paid developer certificate the app is ad hoc signed, and every build has a different signature; macOS records Accessibility permission by signature by default, so a new version would not be recognized. The signature's designated requirement is therefore `identifier "io.github.maxiaoyancn.tessera"`, and macOS records the permission by Bundle ID.
 - **Permission status comes from a notification plus polling.** macOS posts the distributed notification `com.apple.accessibility.api` when the Accessibility list changes, but `AXIsProcessTrusted()` catches up a little later, so a 1.5-second poll backs it up. The global mouse monitor is installed only after permission is granted; installed earlier, it receives nothing.
 - **Settings are stored separately and imported as a whole.** Preferences live in `UserDefaults`; shortcuts, custom layouts and workspaces are each a versioned JSON value (`shortcuts.v1`, `customLayouts.v1`, `workspaces.v1`). Export and import use a single versioned `SettingsArchive`; a file with another version is rejected, so an import never half-applies.
-- **Apple frameworks only.** AppKit and SwiftUI for the interface, Carbon for shortcuts, the Accessibility API for windows, `SMAppService` for launch at login; the interface language switches `.lproj` at runtime with no restart. There's no Dock icon (`LSUIElement`) and no networking.
+- **Apple frameworks only.** AppKit and SwiftUI for the interface, Carbon for shortcuts, the Accessibility API for windows, `SMAppService` for launch at login, SkyLight's read-only calls for desktops (see above); the interface language switches `.lproj` at runtime with no restart. There's no Dock icon (`LSUIElement`) and no networking.
 
 ### Code layout
 
@@ -359,7 +367,8 @@ A shortcut takes a shorter path: Carbon calls `HotkeyCenter`, `ActionPerformer` 
 | `Sources/TesseraCore/EdgeSwitch.swift` | Edge hops: neighboring displays, mirrored layouts |
 | `Sources/TesseraCore/DragZoneResolver.swift` | Which layout the cursor points at during a drag (including ⇧ fine mode) |
 | `Sources/TesseraCore/CustomLayout.swift` | Custom layouts drawn on a 12 × 6 grid |
-| `Sources/TesseraCore/Workspace.swift` | Workspaces: rules, which display each lands on, saving the current arrangement |
+| `Sources/TesseraCore/Workspace.swift` | Workspaces: rules, which display each lands on (UUID, name as fallback), the preview, saving the current arrangement and current positions |
+| `Sources/TesseraCore/Desktop.swift` | Workspace desktops: numbering on the fly, the target desktop, how many steps to switch |
 | `Sources/TesseraCore/ShortcutMap.swift` and friends | Shortcuts, default keys, conflict checks (`ShortcutRegistry`, `KeyCombo`, `VirtualKey`) |
 | `Sources/TesseraCore/SettingsArchive.swift` | Preferences and the export/import file format |
 | `Sources/TesseraCore/Display.swift`, `WindowHandle.swift` | Display and window abstractions, with stand-ins in the tests |
@@ -369,13 +378,15 @@ A shortcut takes a shorter path: Carbon calls `HotkeyCenter`, `ActionPerformer` 
 | `Sources/Tessera/HotkeyCenter.swift` | Carbon global shortcuts, paused and resumed by reason |
 | `Sources/Tessera/ActionPerformer.swift` | Applying an action to the front window |
 | `Sources/Tessera/DragSnapController.swift`, `SnapOverlay.swift`, `ScreenCoordinates.swift` | Drag snapping, the preview overlay, and its coordinate conversion |
-| `Sources/Tessera/WorkspaceRunner.swift` | Applying and saving workspaces |
+| `Sources/Tessera/WorkspaceRunner.swift` | Applying and saving workspaces: opening apps, placing them on their display and spot, moving them to their desktop |
+| `Sources/Tessera/Spaces.swift`, `SpaceMover.swift` | Reading desktops (SkyLight's read-only calls, falling back to `com.apple.spaces`); moving a window to another desktop by holding its title bar |
+| `Sources/Tessera/Toast.swift` | The notice at the top of the screen (when a workspace couldn't be fully applied) |
 | `Sources/Tessera/StatusItemController.swift`, `StatusIcon.swift`, `LayoutGlyph.swift`, `KeyEquivalents.swift` | Menu bar icon and menu, layout glyphs, shortcuts shown in the menu |
 | `Sources/Tessera/Settings*.swift`, `*Settings.swift`, `ShortcutRecorder.swift`, `Onboarding*.swift` | Settings and welcome windows (SwiftUI) |
 | `Sources/Tessera/AppSettings.swift`, `SettingsBackup.swift` | Storing settings, export and import |
 | `Sources/Tessera/LoginItem.swift`, `L10n.swift` | Launch at login, interface language |
-| `Sources/Tessera/ReadmeImages.swift`, `ReadmeIllustrations.swift`, `Snapshots.swift`, `WindowCapture.swift` | Rendering the README illustrations and settings screenshots off screen |
-| `Tests/TesseraCoreTests` | 86 unit tests (Swift Testing) |
+| `Sources/Tessera/ReadmeImages.swift`, `ReadmeIllustrations.swift`, `Snapshots.swift`, `WindowCapture.swift` | Rendering the README illustrations and settings screenshots off screen (screenshots use sample data, displays and desktops) |
+| `Tests/TesseraCoreTests` | 115 unit tests (Swift Testing) |
 | `scripts/` | Build, install, release, and the personal-info check before pushing |
 | `Resources/` | Info.plist, icon, English and Chinese strings |
 
@@ -393,7 +404,7 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --scratch-pa
 # Build only; the app ends up in build/app.noindex/Tessera.app (.noindex folders stay out of Spotlight)
 ./scripts/build-app.sh
 
-# Regenerate the README images (settings screenshots are rendered off screen with sample data; no screen recording permission needed)
+# Regenerate the README images (settings screenshots are rendered off screen with sample data and displays; no screen recording permission needed)
 build/app.noindex/Tessera.app/Contents/MacOS/Tessera --readme-images docs/images -AppleLanguages '(en)'
 build/app.noindex/Tessera.app/Contents/MacOS/Tessera --readme-images docs/images -AppleLanguages '(zh-Hans)'
 

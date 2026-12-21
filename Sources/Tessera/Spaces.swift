@@ -26,10 +26,14 @@ enum Spaces {
         var isFullScreen: Bool
     }
 
+    /// 生成 README 截图时用的示例桌面（只有 ReadmeImages 会设，和 Displays.sample 配套），平时为 nil，读系统。
+    static var sample: [DisplayDesktops]?
+
     /// 现在每块屏的桌面。读不到返回空数组。
     /// 菜单里只列普通桌面；算 ⌃← / ⌃→ 要按几次时要带上全屏 App 占的空间（includeFullScreen），因为切桌面也会经过它们。
     static func layout(includeFullScreen: Bool = false) -> [DisplayDesktops] {
-        readRaw().map { display in
+        if let sample { return sample }
+        return readRaw().map { display in
             let spaces = display.spaces.filter { includeFullScreen || !$0.isFullScreen }
             return DisplayDesktops(displayUUID: display.display, desktopUUIDs: spaces.map(\.uuid), currentUUID: display.current)
         }

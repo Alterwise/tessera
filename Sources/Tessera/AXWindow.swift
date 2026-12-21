@@ -131,8 +131,13 @@ enum FocusedWindow {
 
 /// 当前所有显示器，主屏（有菜单栏的那块）排第一。
 enum Displays {
+    /// 生成 README 截图时用的示例屏幕（只有 ReadmeImages 会设），平时为 nil，读真实的显示器。
+    /// 免得截图里出现作者自己的显示器名字和摆放。
+    static var sample: [Display]?
+
     static func current() -> [Display] {
-        NSScreen.screens.map {
+        if let sample { return sample }
+        return NSScreen.screens.map {
             Display(frame: $0.frame, visibleFrame: $0.visibleFrame, name: $0.localizedName, uuid: uuid(of: $0))
         }
     }

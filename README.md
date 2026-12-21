@@ -118,7 +118,7 @@
 
 <p align="center">
   在 12×6 的格子上拖出一块，就是你自己的布局，可以配上快捷键。<br>
-  把常用的几个 App 摆好，存成一个组合，下次按一个快捷键全部归位，没开的 App 会先打开。
+  把常用的几个 App 摆好，存成一个组合，下次按一个快捷键全部归位：每个 App 回到各自的显示器、桌面和位置，没开的 App 会先打开。
 </p>
 
 <p align="center">
@@ -199,7 +199,7 @@ macOS 只允许有这个权限的 App 移动、缩放别的 App 的窗口，所�
 <details>
 <summary>能把窗口挪到别的桌面（Space）吗？全屏窗口呢？</summary>
 
-都不行。macOS 没有给第三方 App 挪动 Space 的公开接口；全屏窗口 Tessera 不处理。
+快捷键和拖拽不会换桌面，只在当前桌面里摆。App 组合可以：给 App 选好「桌面 N · 屏名」，应用组合时窗口不在那个桌面，Tessera 会按住它标题栏的空白处，按 macOS 默认的切换桌面快捷键 ⌃← / ⌃→ 把它带过去，和你自己按住窗口切桌面一样。鼠标会动一下，每扇窗口约 1 秒。如果在系统设置里关了或改了这两个快捷键，就切不过去，Tessera 会停下并在屏幕上方提示。全屏窗口 Tessera 不处理。
 
 </details>
 
@@ -245,12 +245,13 @@ flowchart TB
         store["AppSettings<br>保存设置"]
         axwin["AXWindow<br>读写别的 App 的窗口"]
         runner["WorkspaceRunner<br>应用 App 组合"]
+        spaces["Spaces · SpaceMover<br>读桌面、搬到别的桌面"]
     end
 
-    subgraph core["纯逻辑：Sources/TesseraCore（不依赖 AppKit，86 个单测）"]
+    subgraph core["纯逻辑：Sources/TesseraCore（不依赖 AppKit，115 个单测）"]
         resolver["DragZoneResolver<br>鼠标位置 → 布局"]
         engine["WindowEngine<br>Geometry · EdgeSwitch<br>目标框、间距、还原、换屏"]
-        model["ShortcutRegistry<br>CustomLayout · Workspace<br>SettingsArchive"]
+        model["ShortcutRegistry<br>CustomLayout · Workspace<br>DesktopPlanner · SettingsArchive"]
     end
 
     subgraph sys["Apple 框架和系统服务"]
@@ -258,6 +259,8 @@ flowchart TB
         nsevent["NSEvent<br>全局鼠标监听"]
         ax["辅助功能接口<br>读写窗口"]
         ws["NSWorkspace · NSScreen<br>CGWindowList"]
+        skylight["SkyLight 只读接口<br>读桌面"]
+        cgevent["CGEvent<br>按住标题栏、切桌面"]
         defaults["UserDefaults<br>存设置"]
         login["SMAppService<br>开机启动"]
     end
@@ -281,16 +284,18 @@ flowchart TB
     performer --> engine
     axwin == "实现 WindowHandle" ==> engine
     runner --> engine
+    runner --> spaces
     store --> model
     overlay ~~~ resolver
 
     resolver ~~~ nsevent
     engine ~~~ ax
     model ~~~ defaults
+    spaces ~~~ skylight
     app -. "调用" .-> sys
 ```
 
-箭头是调用关系。粗线表示 `AXWindow` 实现了 `TesseraCore` 定义的 `WindowHandle` 协议，`WindowEngine` 算好目标框后通过它挪窗口。最下面一层是 App 层用到的系统接口。`TesseraCore` 只用 Foundation 和 CoreGraphics，不碰 AppKit：窗口经 `WindowHandle` 协议交给它，屏幕是一组 `Display` 值。单测里用替身窗口和假想的屏幕排布，布局、多屏、换屏、间距这些逻辑都不用真屏幕就能测。
+箭头是调用关系。粗线表示 `AXWindow` 实现了 `TesseraCore` 定义的 `WindowHandle` 协议，`WindowEngine` 算好目标框后通过它挪窗口。最下面一层是 App 层用到的系统接口。`TesseraCore` 只用 Foundation 和 CoreGraphics，不碰 AppKit：窗口经 `WindowHandle` 协议交给它，屏幕是一组 `Display` 值。单测里用替身窗口和假想的屏幕、桌面排布，布局、多屏、换屏、间距、桌面编号这些逻辑都不用真屏幕就能测。
 
 ### 一次拖拽贴靠的完整流程
 
@@ -343,11 +348,14 @@ sequenceDiagram
 - **拖拽只看鼠标事件和窗口框，不注入事件。** 按下鼠标后窗口位置变了才算在挪窗口；大小变了是在改大小，都没变是在窗口里拖选，这两种都不触发贴靠。屏幕交界按半开区间判断，交界线只属于一块屏。预览是不抢焦点、不接收鼠标的无边框浮层（`NSPanel` + `NSVisualEffectView`）。
 - **还原点只放在内存里。** `WindowEngine` 按窗口记下贴靠前的框；连着贴靠几次，保留最早那个；窗口被别的方式挪过，就从现在的框重新记。退出 Tessera 就清空，不往磁盘写任何窗口信息。
 - **边缘换屏靠「已经在这个布局上」来判断。** 窗口四条边和目标都相差不到 3 点时，再按同一个动作，就沿贴着的那条边找有重叠的相邻屏，换成左右或上下镜像的布局；那边没有屏就不动。
-- **App 组合在后台打开 App，等窗口出现。** 没开的 App 用 `NSWorkspace` 打开但不切到前台，每 0.3 秒找一次窗口，最多等 15 秒。屏幕按显示器名字找，没接就放主屏。保存当前排布时按 `CGWindowList` 里窗口的前后顺序排列 App，取每个 App 的主窗口，正好落在某个布局上的记成那个布局，否则按可用区域的百分比记。
+- **App 组合在后台打开 App，等窗口出现。** 没开的 App 用 `NSWorkspace` 打开但不切到前台，每 0.3 秒找一次窗口，最多等 15 秒。保存当前排布时按 `CGWindowList` 里窗口的前后顺序排列 App，取每个 App 的主窗口，正好落在某个布局上的记成那个布局，否则按可用区域的百分比记，同时记下所在的显示器和桌面。
+- **显示器按 UUID 认，名字兜底。** 规则里记显示器的 UUID（`CGDisplayCreateUUIDFromDisplayID`，由厂商、型号、序列号算出），重新插拔、重启后不变，两块同型号的屏也分得开；macOS 给同名屏加的「(1)」「(2)」插拔后可能对调，所以不靠它。UUID 认不出再按名字找（同名的取最左边那块），都认不出就放主屏，设置的预览里标成橙色。旧版存的组合没有 UUID，照样按名字认，不用迁移。
+- **桌面按 UUID 记，编号现算。** macOS 没有读桌面的公开接口。Tessera 用 SkyLight 里只读的私有接口（`SLSCopyManagedDisplaySpaces`、`SLSCopySpacesForWindows`）读每块屏有哪些桌面、窗口在哪个桌面；读不到就退回读系统的设置文件 `com.apple.spaces`（只有桌面列表和当前桌面）；都读不到时桌面功能不可用，屏和位置照常。规则里记桌面的 UUID，增删、重排桌面后照样认得出；「桌面 N」的编号每次按当时的排布现算，和调度中心一致。
+- **搬到别的桌面靠模拟手动操作。** 公开接口没有，私有接口在 macOS 27 上会被系统拒绝。Tessera 在窗口最上面一条里找一个空白处（点下去碰到的必须是这扇窗口本身，不是按钮、标签页或地址栏），按住它，按 ⌃← / ⌃→ 切桌面，窗口被带过去，再松开、把鼠标放回原处，最后核对窗口到了目标桌面。按键前先等 ⌃⌥⌘ 松开，免得和模拟的按键叠在一起。找不到能安全按住的地方就跳过这扇窗口；切不过去或窗口没跟过去就停下，后面的 App 不再摆。结果在屏幕上方提示（不用通知权限），编辑组合时也看得到。只用辅助功能权限。
 - **签名只认 Bundle ID，所以更新不用重新授权。** 没有付费开发者证书，只能临时签名（ad-hoc），每次构建签名指纹都不同；系统默认按签名记辅助功能授权，换个版本就不认了。所以签名的指定要求写成 `identifier "io.github.maxiaoyancn.tessera"`，系统按 Bundle ID 记授权。
 - **授权状态靠通知加轮询。** 系统改辅助功能列表时会发分布式通知 `com.apple.accessibility.api`，但 `AXIsProcessTrusted()` 要过一会儿才变，所以另加 1.5 秒一次的轮询兜底。拿到权限后才装全局鼠标监听，之前装了也收不到事件。
 - **设置分开存，导入整体换。** 偏好设置存 `UserDefaults`，快捷键、自定义布局、App 组合各存一份带版本号的 JSON（`shortcuts.v1`、`customLayouts.v1`、`workspaces.v1`）。导出导入用同一个带版本号的 `SettingsArchive`，版本对不上就拒绝，不会只导入一半。
-- **只用 Apple 自带的框架。** AppKit 和 SwiftUI 画界面，Carbon 管快捷键，辅助功能接口挪窗口，`SMAppService` 管开机启动；界面语言在运行时切换 `.lproj`，不用重启。没有 Dock 图标（`LSUIElement`），也不联网。
+- **只用 Apple 自带的框架。** AppKit 和 SwiftUI 画界面，Carbon 管快捷键，辅助功能接口挪窗口，`SMAppService` 管开机启动，读桌面用 SkyLight 的只读接口（见上）；界面语言在运行时切换 `.lproj`，不用重启。没有 Dock 图标（`LSUIElement`），也不联网。
 
 ### 代码结构
 
@@ -359,7 +367,8 @@ sequenceDiagram
 | `Sources/TesseraCore/EdgeSwitch.swift` | 边缘换屏：相邻的屏、镜像布局 |
 | `Sources/TesseraCore/DragZoneResolver.swift` | 拖拽时鼠标位置对应哪个布局（含 ⇧ 细分模式） |
 | `Sources/TesseraCore/CustomLayout.swift` | 12 × 6 格子上框出的自定义布局 |
-| `Sources/TesseraCore/Workspace.swift` | App 组合：规则、落到哪块屏、保存当前排布 |
+| `Sources/TesseraCore/Workspace.swift` | App 组合：规则、落到哪块屏（UUID，名字兜底）、预览、保存当前排布和记下现在的位置 |
+| `Sources/TesseraCore/Desktop.swift` | App 组合的桌面：编号现算、目标桌面、要切几格 |
 | `Sources/TesseraCore/ShortcutMap.swift` 等 | 快捷键、默认键位、撞键检查（`ShortcutRegistry`、`KeyCombo`、`VirtualKey`） |
 | `Sources/TesseraCore/SettingsArchive.swift` | 偏好设置和导入导出的文件格式 |
 | `Sources/TesseraCore/Display.swift`、`WindowHandle.swift` | 屏幕和窗口的抽象，单测用替身 |
@@ -369,13 +378,15 @@ sequenceDiagram
 | `Sources/Tessera/HotkeyCenter.swift` | Carbon 全局快捷键，按原因暂停和恢复 |
 | `Sources/Tessera/ActionPerformer.swift` | 把动作落到最前面的窗口 |
 | `Sources/Tessera/DragSnapController.swift`、`SnapOverlay.swift`、`ScreenCoordinates.swift` | 拖拽贴靠、预览浮层、浮层用的坐标换算 |
-| `Sources/Tessera/WorkspaceRunner.swift` | 应用、保存 App 组合 |
+| `Sources/Tessera/WorkspaceRunner.swift` | 应用、保存 App 组合：打开 App、摆到屏和位置、搬到目标桌面 |
+| `Sources/Tessera/Spaces.swift`、`SpaceMover.swift` | 读桌面（SkyLight 只读接口，退回 `com.apple.spaces`）；按住标题栏把窗口搬到别的桌面 |
+| `Sources/Tessera/Toast.swift` | 屏幕上方的提示（App 组合没摆成时） |
 | `Sources/Tessera/StatusItemController.swift`、`StatusIcon.swift`、`LayoutGlyph.swift`、`KeyEquivalents.swift` | 菜单栏图标和菜单、布局小图标、菜单里显示的快捷键 |
 | `Sources/Tessera/Settings*.swift`、`*Settings.swift`、`ShortcutRecorder.swift`、`Onboarding*.swift` | 设置窗口和欢迎窗口（SwiftUI） |
 | `Sources/Tessera/AppSettings.swift`、`SettingsBackup.swift` | 保存设置、导出导入 |
 | `Sources/Tessera/LoginItem.swift`、`L10n.swift` | 开机启动、界面语言 |
-| `Sources/Tessera/ReadmeImages.swift`、`ReadmeIllustrations.swift`、`Snapshots.swift`、`WindowCapture.swift` | 离屏生成 README 的插图和设置截图 |
-| `Tests/TesseraCoreTests` | 86 个单测（Swift Testing） |
+| `Sources/Tessera/ReadmeImages.swift`、`ReadmeIllustrations.swift`、`Snapshots.swift`、`WindowCapture.swift` | 离屏生成 README 的插图和设置截图（截图用示例数据、示例屏幕和桌面） |
+| `Tests/TesseraCoreTests` | 115 个单测（Swift Testing） |
 | `scripts/` | 构建、安装、发版、推送前的个人信息检查 |
 | `Resources/` | Info.plist、图标、中英文文案 |
 
@@ -393,7 +404,7 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --scratch-pa
 # 只构建不安装，产物在 build/app.noindex/Tessera.app（.noindex 目录不进 Spotlight）
 ./scripts/build-app.sh
 
-# 重新生成 README 里的图（设置截图用示例数据离屏渲染，不需要录屏权限）
+# 重新生成 README 里的图（设置截图用示例数据和示例屏幕离屏渲染，不需要录屏权限）
 build/app.noindex/Tessera.app/Contents/MacOS/Tessera --readme-images docs/images -AppleLanguages '(zh-Hans)'
 build/app.noindex/Tessera.app/Contents/MacOS/Tessera --readme-images docs/images -AppleLanguages '(en)'
 
