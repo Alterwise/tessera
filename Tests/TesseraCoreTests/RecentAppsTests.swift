@@ -1,7 +1,7 @@
 import Testing
 import TesseraCore
 
-@Suite("布局摆哪个 App 的窗口")
+@Suite("最近用的 App：布局摆谁的窗口、关掉窗口后回到谁")
 struct RecentAppsTests {
     private let own: Int32 = 1
     private let editor: Int32 = 100
@@ -50,5 +50,31 @@ struct RecentAppsTests {
         #expect(used(editor).target(for: .dockMenu, frontmost: nil) == editor)
         #expect(used(editor).target(for: .frontmost, frontmost: nil) == nil)
         #expect(used().target(for: .dockMenu, frontmost: nil) == nil)
+    }
+
+    @Test("关掉最后一个 Tessera 窗口：回到刚才在用的 App")
+    func returnAfterClosingLastWindow() {
+        let recent = used(editor, browser, own)
+        #expect(recent.appToReturnTo(isActive: true, hasOpenWindow: false) { _ in true } == browser)
+    }
+
+    @Test("还有别的 Tessera 窗口开着：不动")
+    func stayWhileAnotherWindowIsOpen() {
+        let recent = used(editor, own)
+        #expect(recent.appToReturnTo(isActive: true, hasOpenWindow: true) { _ in true } == nil)
+    }
+
+    @Test("用户已经在用别的 App 了：不动")
+    func stayWhenNotActive() {
+        let recent = used(editor, browser)
+        #expect(recent.appToReturnTo(isActive: false, hasOpenWindow: false) { _ in true } == nil)
+    }
+
+    @Test("刚才在用的 App 退出或隐藏了：回到再前面的那个；都不行就不动")
+    func returnSkipsUnavailableApps() {
+        let recent = used(editor, browser, own)
+        #expect(recent.appToReturnTo(isActive: true, hasOpenWindow: false) { $0 != browser } == editor)
+        #expect(recent.appToReturnTo(isActive: true, hasOpenWindow: false) { _ in false } == nil)
+        #expect(used(own).appToReturnTo(isActive: true, hasOpenWindow: false) { _ in true } == nil)
     }
 }

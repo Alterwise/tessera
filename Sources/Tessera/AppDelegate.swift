@@ -74,6 +74,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.recentApps.terminated(pid)
         }
         settings.onExclusionsChanged = { [weak self] in self?.updateExclusion() }
+        NotificationCenter.default.addObserver(
+            forName: NSWindow.willCloseNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            // 等窗口真的关掉再看还剩哪些：换界面语言时引导窗口会关掉马上重开，那不算。
+            DispatchQueue.main.async { self?.returnToRecentApp() }
+        }
         updateExclusion()
 
         // 鼠标的全局监听要在拿到辅助功能权限之后装才有效。
@@ -132,6 +138,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
             MainActor.assumeIsolated { handler(app.processIdentifier) }
         }
+    }
+
+    /// 关掉最后一个 Tessera 窗口后，回到刚才在用的 App。不然最前面还是 Tessera，快捷键没有窗口可摆。
+    private func returnToRecentApp() {
+        // 设置、授权引导、导入导出的文件面板都有标题栏；预览框和屏幕上方的提示没有，不算。
+        let hasOpenWindow = NSApp.windows.contains { $0.isVisible && $0.styleMask.contains(.titled) }
+        let pid = recentApps.appToReturnTo(isActive: NSApp.isActive, hasOpenWindow: hasOpenWindow) { pid in
+            guard let app = NSRunningApplication(processIdentifier: pid) else { return false }
+            return !app.isTerminated && !app.isHidden
+        }
+        guard let pid, let app = NSRunningApplication(processIdentifier: pid) else { return }
+        NSApp.yieldActivation(to: app)
+        app.activate(from: .current)
     }
 
     /// 把设置里和窗口引擎有关的项同步给引擎。

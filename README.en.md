@@ -248,7 +248,7 @@ flowchart TB
         spaces["Spaces · SpaceMover<br>reads desktops, moves windows to one"]
     end
 
-    subgraph core["Pure logic: Sources/TesseraCore (no AppKit, 122 unit tests)"]
+    subgraph core["Pure logic: Sources/TesseraCore (no AppKit, 126 unit tests)"]
         resolver["DragZoneResolver<br>cursor → layout"]
         engine["WindowEngine<br>Geometry · EdgeSwitch<br>frames, gaps, restore, hops"]
         model["ShortcutRegistry<br>CustomLayout · Workspace<br>DesktopPlanner · SettingsArchive"]
@@ -382,12 +382,12 @@ A shortcut takes a shorter path: Carbon calls `HotkeyCenter`, `ActionPerformer` 
 | `Sources/Tessera/Spaces.swift`, `SpaceMover.swift` | Reading desktops (SkyLight's read-only calls, falling back to `com.apple.spaces`); moving a window to another desktop by holding its title bar |
 | `Sources/Tessera/Toast.swift` | The notice at the top of the screen (when a workspace couldn't be fully applied) |
 | `Sources/Tessera/StatusItemController.swift`, `StatusIcon.swift`, `LayoutMenu.swift`, `LayoutGlyph.swift`, `KeyEquivalents.swift` | Menu bar icon and menu, layout glyphs, shortcuts shown in the menu |
-| `Sources/Tessera/DockIcon.swift`, `Sources/TesseraCore/RecentApps.swift` | Showing and hiding the Dock icon, whose window a layout picked from the Dock menu applies to |
+| `Sources/Tessera/DockIcon.swift`, `Sources/TesseraCore/RecentApps.swift` | Showing and hiding the Dock icon, whose window a layout picked from the Dock menu applies to, which app to return to after Settings closes |
 | `Sources/Tessera/Settings*.swift`, `*Settings.swift`, `ShortcutRecorder.swift`, `Onboarding*.swift` | Settings and welcome windows (SwiftUI) |
 | `Sources/Tessera/AppSettings.swift`, `SettingsBackup.swift` | Storing settings, export and import |
 | `Sources/Tessera/LoginItem.swift`, `L10n.swift` | Launch at login, interface language |
 | `Sources/Tessera/ReadmeImages.swift`, `ReadmeIllustrations.swift`, `Snapshots.swift`, `WindowCapture.swift` | Rendering the README illustrations and settings screenshots off screen (screenshots use sample data, displays and desktops) |
-| `Tests/TesseraCoreTests` | 122 unit tests (Swift Testing) |
+| `Tests/TesseraCoreTests` | 126 unit tests (Swift Testing) |
 | `scripts/` | Build, install, release, and the personal-info check before pushing |
 | `Resources/` | Info.plist, icon, English and Chinese strings |
 

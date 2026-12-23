@@ -248,7 +248,7 @@ flowchart TB
         spaces["Spaces · SpaceMover<br>读桌面、搬到别的桌面"]
     end
 
-    subgraph core["纯逻辑：Sources/TesseraCore（不依赖 AppKit，122 个单测）"]
+    subgraph core["纯逻辑：Sources/TesseraCore（不依赖 AppKit，126 个单测）"]
         resolver["DragZoneResolver<br>鼠标位置 → 布局"]
         engine["WindowEngine<br>Geometry · EdgeSwitch<br>目标框、间距、还原、换屏"]
         model["ShortcutRegistry<br>CustomLayout · Workspace<br>DesktopPlanner · SettingsArchive"]
@@ -382,12 +382,12 @@ sequenceDiagram
 | `Sources/Tessera/Spaces.swift`、`SpaceMover.swift` | 读桌面（SkyLight 只读接口，退回 `com.apple.spaces`）；按住标题栏把窗口搬到别的桌面 |
 | `Sources/Tessera/Toast.swift` | 屏幕上方的提示（App 组合没摆成时） |
 | `Sources/Tessera/StatusItemController.swift`、`StatusIcon.swift`、`LayoutMenu.swift`、`LayoutGlyph.swift`、`KeyEquivalents.swift` | 菜单栏图标和菜单、布局小图标、菜单里显示的快捷键 |
-| `Sources/Tessera/DockIcon.swift`、`Sources/TesseraCore/RecentApps.swift` | Dock 图标的显示和隐藏、从 Dock 菜单选布局时该摆哪个 App 的窗口 |
+| `Sources/Tessera/DockIcon.swift`、`Sources/TesseraCore/RecentApps.swift` | Dock 图标的显示和隐藏、从 Dock 菜单选布局时该摆哪个 App 的窗口、关掉设置后回到哪个 App |
 | `Sources/Tessera/Settings*.swift`、`*Settings.swift`、`ShortcutRecorder.swift`、`Onboarding*.swift` | 设置窗口和欢迎窗口（SwiftUI） |
 | `Sources/Tessera/AppSettings.swift`、`SettingsBackup.swift` | 保存设置、导出导入 |
 | `Sources/Tessera/LoginItem.swift`、`L10n.swift` | 开机启动、界面语言 |
 | `Sources/Tessera/ReadmeImages.swift`、`ReadmeIllustrations.swift`、`Snapshots.swift`、`WindowCapture.swift` | 离屏生成 README 的插图和设置截图（截图用示例数据、示例屏幕和桌面） |
-| `Tests/TesseraCoreTests` | 122 个单测（Swift Testing） |
+| `Tests/TesseraCoreTests` | 126 个单测（Swift Testing） |
 | `scripts/` | 构建、安装、发版、推送前的个人信息检查 |
 | `Resources/` | Info.plist、图标、中英文文案 |
 
