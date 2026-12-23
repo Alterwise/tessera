@@ -80,6 +80,21 @@ struct SettingsArchiveTests {
         #expect(Preferences.defaults.language == .system)
     }
 
+    @Test("「在 Dock 显示图标」跟着导出导入，默认关；旧文件里没有这一项时当作关")
+    func showInDockPreference() throws {
+        #expect(!Preferences.defaults.showInDock)
+        var archive = sample
+        archive.preferences.showInDock = true
+        #expect(try SettingsArchive.decode(try archive.encoded()).preferences.showInDock)
+
+        var json = try JSONSerialization.jsonObject(with: try archive.encoded()) as! [String: Any]
+        var preferences = json["preferences"] as! [String: Any]
+        preferences.removeValue(forKey: "showInDock")
+        json["preferences"] = preferences
+        let decoded = try SettingsArchive.decode(try JSONSerialization.data(withJSONObject: json))
+        #expect(!decoded.preferences.showInDock)
+    }
+
     @Test("界面语言对应的语言代码：跟随系统没有固定代码")
     func languageCodes() {
         #expect(AppLanguage.system.localizationCode == nil)

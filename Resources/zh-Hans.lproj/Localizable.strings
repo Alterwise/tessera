@@ -18,6 +18,9 @@
 "menu.settings" = "设置…";
 "menu.about" = "关于 Tessera";
 "menu.quit" = "退出 Tessera";
+"menu.hide" = "隐藏 Tessera";
+"menu.window" = "窗口";
+"menu.closeWindow" = "关闭窗口";
 
 /* 分组 */
 "group.halves" = "半屏";
@@ -70,6 +73,8 @@
 "settings.general.dragSnapping" = "拖拽贴靠";
 "settings.general.restoreSize" = "拖走时恢复大小";
 "settings.general.dragHint" = "拖动时按住 ⇧，可以贴到六分之一；按住 ⇧ 拖到底边，可以贴到四等分竖条。";
+"settings.general.showInDock" = "在 Dock 显示图标";
+"settings.general.showInDockHint" = "打开后 ⌘Tab 里也会有它。";
 "settings.general.launchAtLogin" = "登录时打开";
 "settings.general.loginNeedsApproval" = "还要在「系统设置 › 通用 › 登录项」里允许 Tessera。";
 "settings.shortcuts.clear" = "清空快捷键";

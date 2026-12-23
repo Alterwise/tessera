@@ -248,7 +248,7 @@ flowchart TB
         spaces["Spaces · SpaceMover<br>读桌面、搬到别的桌面"]
     end
 
-    subgraph core["纯逻辑：Sources/TesseraCore（不依赖 AppKit，115 个单测）"]
+    subgraph core["纯逻辑：Sources/TesseraCore（不依赖 AppKit，122 个单测）"]
         resolver["DragZoneResolver<br>鼠标位置 → 布局"]
         engine["WindowEngine<br>Geometry · EdgeSwitch<br>目标框、间距、还原、换屏"]
         model["ShortcutRegistry<br>CustomLayout · Workspace<br>DesktopPlanner · SettingsArchive"]
@@ -355,7 +355,7 @@ sequenceDiagram
 - **签名只认 Bundle ID，所以更新不用重新授权。** 没有付费开发者证书，只能临时签名（ad-hoc），每次构建签名指纹都不同；系统默认按签名记辅助功能授权，换个版本就不认了。所以签名的指定要求写成 `identifier "io.github.maxiaoyancn.tessera"`，系统按 Bundle ID 记授权。
 - **授权状态靠通知加轮询。** 系统改辅助功能列表时会发分布式通知 `com.apple.accessibility.api`，但 `AXIsProcessTrusted()` 要过一会儿才变，所以另加 1.5 秒一次的轮询兜底。拿到权限后才装全局鼠标监听，之前装了也收不到事件。
 - **设置分开存，导入整体换。** 偏好设置存 `UserDefaults`，快捷键、自定义布局、App 组合各存一份带版本号的 JSON（`shortcuts.v1`、`customLayouts.v1`、`workspaces.v1`）。导出导入用同一个带版本号的 `SettingsArchive`，版本对不上就拒绝，不会只导入一半。
-- **只用 Apple 自带的框架。** AppKit 和 SwiftUI 画界面，Carbon 管快捷键，辅助功能接口挪窗口，`SMAppService` 管开机启动，读桌面用 SkyLight 的只读接口（见上）；界面语言在运行时切换 `.lproj`，不用重启。没有 Dock 图标（`LSUIElement`），也不联网。
+- **只用 Apple 自带的框架。** AppKit 和 SwiftUI 画界面，Carbon 管快捷键，辅助功能接口挪窗口，`SMAppService` 管开机启动，读桌面用 SkyLight 的只读接口（见上）；界面语言在运行时切换 `.lproj`，不用重启。默认没有 Dock 图标（`LSUIElement`），在设置 › 通用里打开「在 Dock 显示图标」后才切成普通 App。不联网。
 
 ### 代码结构
 
@@ -381,12 +381,13 @@ sequenceDiagram
 | `Sources/Tessera/WorkspaceRunner.swift` | 应用、保存 App 组合：打开 App、摆到屏和位置、搬到目标桌面 |
 | `Sources/Tessera/Spaces.swift`、`SpaceMover.swift` | 读桌面（SkyLight 只读接口，退回 `com.apple.spaces`）；按住标题栏把窗口搬到别的桌面 |
 | `Sources/Tessera/Toast.swift` | 屏幕上方的提示（App 组合没摆成时） |
-| `Sources/Tessera/StatusItemController.swift`、`StatusIcon.swift`、`LayoutGlyph.swift`、`KeyEquivalents.swift` | 菜单栏图标和菜单、布局小图标、菜单里显示的快捷键 |
+| `Sources/Tessera/StatusItemController.swift`、`StatusIcon.swift`、`LayoutMenu.swift`、`LayoutGlyph.swift`、`KeyEquivalents.swift` | 菜单栏图标和菜单、布局小图标、菜单里显示的快捷键 |
+| `Sources/Tessera/DockIcon.swift`、`Sources/TesseraCore/RecentApps.swift` | Dock 图标的显示和隐藏、从 Dock 菜单选布局时该摆哪个 App 的窗口 |
 | `Sources/Tessera/Settings*.swift`、`*Settings.swift`、`ShortcutRecorder.swift`、`Onboarding*.swift` | 设置窗口和欢迎窗口（SwiftUI） |
 | `Sources/Tessera/AppSettings.swift`、`SettingsBackup.swift` | 保存设置、导出导入 |
 | `Sources/Tessera/LoginItem.swift`、`L10n.swift` | 开机启动、界面语言 |
 | `Sources/Tessera/ReadmeImages.swift`、`ReadmeIllustrations.swift`、`Snapshots.swift`、`WindowCapture.swift` | 离屏生成 README 的插图和设置截图（截图用示例数据、示例屏幕和桌面） |
-| `Tests/TesseraCoreTests` | 115 个单测（Swift Testing） |
+| `Tests/TesseraCoreTests` | 122 个单测（Swift Testing） |
 | `scripts/` | 构建、安装、发版、推送前的个人信息检查 |
 | `Resources/` | Info.plist、图标、中英文文案 |
 

@@ -24,7 +24,7 @@ enum SettingsTab: String, CaseIterable {
     /// 这一页的内容大小（不含工具栏）。切换页面时窗口跟着变高变矮。
     var contentSize: NSSize {
         switch self {
-        case .general: return NSSize(width: 680, height: 410)
+        case .general: return NSSize(width: 680, height: 480)
         case .drag: return NSSize(width: 680, height: 560)
         case .shortcuts: return NSSize(width: 680, height: 600)
         case .custom: return NSSize(width: 680, height: 520)
@@ -118,6 +118,10 @@ private struct GeneralSettings: View {
             }
 
             Section {
+                Toggle(isOn: $settings.showInDock) {
+                    SettingLabel(title: L10n.text("settings.general.showInDock"),
+                                 detail: L10n.text("settings.general.showInDockHint"))
+                }
                 Toggle(L10n.text("settings.general.launchAtLogin"), isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, newValue in
                         // 失败后把开关拨回去也会触发这里，状态已经一致就不再调系统接口，免得盖掉真正的错误。

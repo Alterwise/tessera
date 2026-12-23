@@ -17,6 +17,7 @@ final class AppSettings {
         static let previewOpacity = "drag.previewOpacity"
         static let dragModifier = "drag.modifier"
         static let language = "app.language"
+        static let showInDock = "app.showInDock"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -24,6 +25,7 @@ final class AppSettings {
     @ObservationIgnored var onExclusionsChanged: (() -> Void)?
     @ObservationIgnored var onEngineSettingsChanged: (() -> Void)?
     @ObservationIgnored var onLanguageChanged: (() -> Void)?
+    @ObservationIgnored var onShowInDockChanged: (() -> Void)?
 
     /// 界面语言：跟随系统、中文、英文。
     var language: AppLanguage {
@@ -31,6 +33,15 @@ final class AppSettings {
             defaults.set(language.rawValue, forKey: Key.language)
             L10n.apply(language)
             onLanguageChanged?()
+        }
+    }
+
+    /// 在 Dock 显示图标（⌘Tab 里也会有），默认关。
+    var showInDock: Bool {
+        didSet {
+            defaults.set(showInDock, forKey: Key.showInDock)
+            // 导入设置时值没变就不用再切一次。
+            if showInDock != oldValue { onShowInDockChanged?() }
         }
     }
 
@@ -140,6 +151,7 @@ final class AppSettings {
         let savedLanguage = AppLanguage(rawValue: defaults.string(forKey: Key.language) ?? "") ?? .system
         language = savedLanguage
         L10n.apply(savedLanguage)
+        showInDock = defaults.bool(forKey: Key.showInDock)
         excludedBundleIDs = defaults.stringArray(forKey: Key.excluded) ?? []
         shortcuts = ShortcutStorage.load(from: defaults)
         customLayouts = CustomLayoutStorage.load(from: defaults)
@@ -153,7 +165,7 @@ final class AppSettings {
                 dragSnappingEnabled: dragSnappingEnabled, restoreSizeOnDragOut: restoreSizeOnDragOut,
                 edgeSwitchEnabled: edgeSwitchEnabled, gap: gap, dragEdgeThickness: dragEdgeThickness,
                 previewColorHex: previewColorHex, previewOpacity: previewOpacity, dragModifier: dragModifier,
-                excludedBundleIDs: excludedBundleIDs, language: language),
+                excludedBundleIDs: excludedBundleIDs, language: language, showInDock: showInDock),
             shortcuts: shortcuts, customLayouts: customLayouts, workspaces: workspaces)
     }
 
@@ -170,6 +182,7 @@ final class AppSettings {
         dragModifier = p.dragModifier
         excludedBundleIDs = p.excludedBundleIDs
         language = p.language
+        showInDock = p.showInDock
         customLayouts = archive.customLayouts
         workspaces = archive.workspaces
         shortcuts = archive.shortcuts

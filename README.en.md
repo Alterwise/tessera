@@ -248,7 +248,7 @@ flowchart TB
         spaces["Spaces · SpaceMover<br>reads desktops, moves windows to one"]
     end
 
-    subgraph core["Pure logic: Sources/TesseraCore (no AppKit, 115 unit tests)"]
+    subgraph core["Pure logic: Sources/TesseraCore (no AppKit, 122 unit tests)"]
         resolver["DragZoneResolver<br>cursor → layout"]
         engine["WindowEngine<br>Geometry · EdgeSwitch<br>frames, gaps, restore, hops"]
         model["ShortcutRegistry<br>CustomLayout · Workspace<br>DesktopPlanner · SettingsArchive"]
@@ -355,7 +355,7 @@ A shortcut takes a shorter path: Carbon calls `HotkeyCenter`, `ActionPerformer` 
 - **The signature trusts the Bundle ID, so updates keep permission.** Without a paid developer certificate the app is ad hoc signed, and every build has a different signature; macOS records Accessibility permission by signature by default, so a new version would not be recognized. The signature's designated requirement is therefore `identifier "io.github.maxiaoyancn.tessera"`, and macOS records the permission by Bundle ID.
 - **Permission status comes from a notification plus polling.** macOS posts the distributed notification `com.apple.accessibility.api` when the Accessibility list changes, but `AXIsProcessTrusted()` catches up a little later, so a 1.5-second poll backs it up. The global mouse monitor is installed only after permission is granted; installed earlier, it receives nothing.
 - **Settings are stored separately and imported as a whole.** Preferences live in `UserDefaults`; shortcuts, custom layouts and workspaces are each a versioned JSON value (`shortcuts.v1`, `customLayouts.v1`, `workspaces.v1`). Export and import use a single versioned `SettingsArchive`; a file with another version is rejected, so an import never half-applies.
-- **Apple frameworks only.** AppKit and SwiftUI for the interface, Carbon for shortcuts, the Accessibility API for windows, `SMAppService` for launch at login, SkyLight's read-only calls for desktops (see above); the interface language switches `.lproj` at runtime with no restart. There's no Dock icon (`LSUIElement`) and no networking.
+- **Apple frameworks only.** AppKit and SwiftUI for the interface, Carbon for shortcuts, the Accessibility API for windows, `SMAppService` for launch at login, SkyLight's read-only calls for desktops (see above); the interface language switches `.lproj` at runtime with no restart. There's no Dock icon by default (`LSUIElement`); turning on Show icon in the Dock under Settings › General switches Tessera to a regular app. No networking.
 
 ### Code layout
 
@@ -381,12 +381,13 @@ A shortcut takes a shorter path: Carbon calls `HotkeyCenter`, `ActionPerformer` 
 | `Sources/Tessera/WorkspaceRunner.swift` | Applying and saving workspaces: opening apps, placing them on their display and spot, moving them to their desktop |
 | `Sources/Tessera/Spaces.swift`, `SpaceMover.swift` | Reading desktops (SkyLight's read-only calls, falling back to `com.apple.spaces`); moving a window to another desktop by holding its title bar |
 | `Sources/Tessera/Toast.swift` | The notice at the top of the screen (when a workspace couldn't be fully applied) |
-| `Sources/Tessera/StatusItemController.swift`, `StatusIcon.swift`, `LayoutGlyph.swift`, `KeyEquivalents.swift` | Menu bar icon and menu, layout glyphs, shortcuts shown in the menu |
+| `Sources/Tessera/StatusItemController.swift`, `StatusIcon.swift`, `LayoutMenu.swift`, `LayoutGlyph.swift`, `KeyEquivalents.swift` | Menu bar icon and menu, layout glyphs, shortcuts shown in the menu |
+| `Sources/Tessera/DockIcon.swift`, `Sources/TesseraCore/RecentApps.swift` | Showing and hiding the Dock icon, whose window a layout picked from the Dock menu applies to |
 | `Sources/Tessera/Settings*.swift`, `*Settings.swift`, `ShortcutRecorder.swift`, `Onboarding*.swift` | Settings and welcome windows (SwiftUI) |
 | `Sources/Tessera/AppSettings.swift`, `SettingsBackup.swift` | Storing settings, export and import |
 | `Sources/Tessera/LoginItem.swift`, `L10n.swift` | Launch at login, interface language |
 | `Sources/Tessera/ReadmeImages.swift`, `ReadmeIllustrations.swift`, `Snapshots.swift`, `WindowCapture.swift` | Rendering the README illustrations and settings screenshots off screen (screenshots use sample data, displays and desktops) |
-| `Tests/TesseraCoreTests` | 115 unit tests (Swift Testing) |
+| `Tests/TesseraCoreTests` | 122 unit tests (Swift Testing) |
 | `scripts/` | Build, install, release, and the personal-info check before pushing |
 | `Resources/` | Info.plist, icon, English and Chinese strings |
 

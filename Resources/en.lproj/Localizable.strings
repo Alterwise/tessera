@@ -18,6 +18,9 @@
 "menu.settings" = "Settings…";
 "menu.about" = "About Tessera";
 "menu.quit" = "Quit Tessera";
+"menu.hide" = "Hide Tessera";
+"menu.window" = "Window";
+"menu.closeWindow" = "Close Window";
 
 /* 分组 */
 "group.halves" = "Halves";
@@ -70,6 +73,8 @@
 "settings.general.dragSnapping" = "Snap by dragging";
 "settings.general.restoreSize" = "Restore size when dragged away";
 "settings.general.dragHint" = "Hold ⇧ while dragging to snap into sixths, or into columns along the bottom edge.";
+"settings.general.showInDock" = "Show icon in the Dock";
+"settings.general.showInDockHint" = "When on, Tessera also appears in the ⌘Tab app switcher.";
 "settings.general.launchAtLogin" = "Open at login";
 "settings.general.loginNeedsApproval" = "Allow Tessera under System Settings › General › Login Items.";
 "settings.shortcuts.clear" = "Clear shortcut";

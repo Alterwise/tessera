@@ -7,16 +7,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let settings = AppSettings()
     private let engine = WindowEngine()
     private let hotkeys = HotkeyCenter()
+    private let dockIcon = DockIcon()
+    private var recentApps = RecentApps(own: ProcessInfo.processInfo.processIdentifier)
     private var statusItem: StatusItemController?
-    private lazy var performer = ActionPerformer(engine: engine, settings: settings, permission: permission)
+    private lazy var performer = ActionPerformer(
+        engine: engine, settings: settings, permission: permission,
+        targetApp: { [weak self] trigger in
+            self?.recentApps.target(for: trigger, frontmost: NSWorkspace.shared.frontmostApplication?.processIdentifier)
+        })
     private lazy var dragSnap = DragSnapController(engine: engine, settings: settings)
     private lazy var workspaceRunner = WorkspaceRunner(engine: engine, settings: settings)
     private lazy var onboarding = OnboardingWindowController(permission: permission)
+    private lazy var statusLayoutMenu = makeLayoutMenu(trigger: .frontmost)
+    private lazy var dockLayoutMenu = makeLayoutMenu(trigger: .dockMenu)
     private lazy var settingsWindow = SettingsWindowController(
         settings: settings, permission: permission, workspaceRunner: workspaceRunner,
         onRecordingChanged: { [weak self] recording in
             self?.hotkeys.setSuspended(recording, for: .recording)
         })
+
+    /// main.swift 在 App 跑起来之前调。
+    func applyDockIconAtLaunch() {
+        dockIcon.applyAtLaunch(visible: settings.showInDock)
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         performer.onNeedsPermission = { [weak self] in self?.onboarding.show() }
@@ -24,16 +37,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         applyEngineSettings()
         settings.onEngineSettingsChanged = { [weak self] in self?.applyEngineSettings() }
         settings.onLanguageChanged = { [weak self] in
-            self?.settingsWindow.languageChanged()
-            self?.onboarding.languageChanged()
+            guard let self else { return }
+            settingsWindow.languageChanged()
+            onboarding.languageChanged()
+            dockIcon.rebuildMainMenu(visible: settings.showInDock)
         }
 
-        let statusItem = StatusItemController(permission: permission, settings: settings)
-        statusItem.onShowOnboarding = { [weak self] in self?.onboarding.show() }
+        let statusItem = StatusItemController(layoutMenu: statusLayoutMenu)
         statusItem.onShowSettings = { [weak self] in self?.settingsWindow.show() }
         statusItem.onShowAbout = { [weak self] in self?.settingsWindow.show(selecting: .about) }
-        statusItem.onPerform = { [weak self] owner in self?.performer.perform(owner) }
         self.statusItem = statusItem
+
+        dockIcon.onShowSettings = { [weak self] in self?.settingsWindow.show() }
+        dockIcon.onShowAbout = { [weak self] in self?.settingsWindow.show(selecting: .about) }
+        settings.onShowInDockChanged = { [weak self] in
+            guard let self else { return }
+            dockIcon.setVisible(settings.showInDock)
+        }
 
         hotkeys.onAction = { [weak self] owner in self?.performer.perform(owner) }
         hotkeys.register(settings.registry.allBindings)
@@ -42,11 +62,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             hotkeys.register(settings.registry.allBindings)
         }
 
-        // 排除的 App 到最前面时，把快捷键让给它。
-        NSWorkspace.shared.notificationCenter.addObserver(
-            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.updateExclusion() }
+        // 排除的 App 到最前面时，把快捷键让给它；顺便记下最近用的是哪个 App（Dock 右键菜单要用）。
+        if let front = NSWorkspace.shared.frontmostApplication {
+            recentApps.activated(front.processIdentifier)
+        }
+        observeApps(NSWorkspace.didActivateApplicationNotification) { [weak self] pid in
+            self?.recentApps.activated(pid)
+            self?.updateExclusion()
+        }
+        observeApps(NSWorkspace.didTerminateApplicationNotification) { [weak self] pid in
+            self?.recentApps.terminated(pid)
         }
         settings.onExclusionsChanged = { [weak self] in self?.updateExclusion() }
         updateExclusion()
@@ -77,6 +102,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } else if let name = value("workspace"), let workspace = settings.workspaces.first(where: { $0.name == name }) {
                 performer.perform(.workspace(workspace.id))
             }
+        }
+    }
+
+    /// 点 Dock 图标：打开设置窗口。不在 Dock 里时按系统默认处理。
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        guard settings.showInDock else { return true }
+        settingsWindow.show()
+        return false
+    }
+
+    /// 右键 Dock 图标：直接列布局。
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+        guard settings.showInDock else { return nil }
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        dockLayoutMenu.addItems(to: menu)
+        return menu
+    }
+
+    private func makeLayoutMenu(trigger: ArrangeTrigger) -> LayoutMenu {
+        LayoutMenu(permission: permission, settings: settings,
+                   onShowOnboarding: { [weak self] in self?.onboarding.show() },
+                   onPerform: { [weak self] owner in self?.performer.perform(owner, from: trigger) })
+    }
+
+    private func observeApps(_ name: Notification.Name, _ handler: @escaping @MainActor (pid_t) -> Void) {
+        NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { notification in
+            guard let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
+            MainActor.assumeIsolated { handler(app.processIdentifier) }
         }
     }
 

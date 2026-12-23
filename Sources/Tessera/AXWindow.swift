@@ -91,12 +91,10 @@ struct AXElementKey: Hashable {
     func hash(into hasher: inout Hasher) { hasher.combine(CFHash(element)) }
 }
 
-/// 找到当前最前面的那扇窗口。
+/// 找到用户正在用的那扇窗口。
 enum FocusedWindow {
-    static func current() -> AXWindow? {
-        guard let app = NSWorkspace.shared.frontmostApplication else { return nil }
-        let pid = app.processIdentifier
-        guard pid != ProcessInfo.processInfo.processIdentifier else { return nil }
+    /// 某个 App 里正在用的那扇窗口。
+    static func of(_ pid: pid_t) -> AXWindow? {
         let appElement = AXUIElementCreateApplication(pid)
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(appElement, kAXFocusedWindowAttribute as CFString, &value) == .success,

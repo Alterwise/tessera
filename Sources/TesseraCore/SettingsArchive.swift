@@ -25,6 +25,8 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var dragModifier: DragModifier
     public var excludedBundleIDs: [String]
     public var language: AppLanguage
+    /// 在 Dock 显示图标。
+    public var showInDock: Bool
 
     public static var defaults: Preferences {
         Preferences(dragSnappingEnabled: true, restoreSizeOnDragOut: true, edgeSwitchEnabled: true, gap: 0,
@@ -33,7 +35,8 @@ public struct Preferences: Codable, Equatable, Sendable {
 
     public init(dragSnappingEnabled: Bool, restoreSizeOnDragOut: Bool, edgeSwitchEnabled: Bool, gap: Double,
                 dragEdgeThickness: Double, previewColorHex: String?, previewOpacity: Double,
-                dragModifier: DragModifier, excludedBundleIDs: [String], language: AppLanguage = .system) {
+                dragModifier: DragModifier, excludedBundleIDs: [String], language: AppLanguage = .system,
+                showInDock: Bool = false) {
         self.dragSnappingEnabled = dragSnappingEnabled
         self.restoreSizeOnDragOut = restoreSizeOnDragOut
         self.edgeSwitchEnabled = edgeSwitchEnabled
@@ -44,14 +47,15 @@ public struct Preferences: Codable, Equatable, Sendable {
         self.dragModifier = dragModifier
         self.excludedBundleIDs = excludedBundleIDs
         self.language = language
+        self.showInDock = showInDock
     }
 
     private enum CodingKeys: String, CodingKey {
         case dragSnappingEnabled, restoreSizeOnDragOut, edgeSwitchEnabled, gap, dragEdgeThickness
-        case previewColorHex, previewOpacity, dragModifier, excludedBundleIDs, language
+        case previewColorHex, previewOpacity, dragModifier, excludedBundleIDs, language, showInDock
     }
 
-    /// 旧文件里没有界面语言这一项时当作跟随系统。
+    /// 旧文件里没有界面语言这一项时当作跟随系统，没有「在 Dock 显示图标」时当作关。
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         dragSnappingEnabled = try c.decode(Bool.self, forKey: .dragSnappingEnabled)
@@ -64,6 +68,7 @@ public struct Preferences: Codable, Equatable, Sendable {
         dragModifier = try c.decode(DragModifier.self, forKey: .dragModifier)
         excludedBundleIDs = try c.decode([String].self, forKey: .excludedBundleIDs)
         language = try c.decodeIfPresent(AppLanguage.self, forKey: .language) ?? .system
+        showInDock = try c.decodeIfPresent(Bool.self, forKey: .showInDock) ?? false
     }
 }
 
