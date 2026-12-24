@@ -25,7 +25,7 @@ enum SettingsTab: String, CaseIterable {
     /// 这一页的内容大小（不含工具栏）。切换页面时窗口跟着变高变矮。
     var contentSize: NSSize {
         switch self {
-        case .general: return NSSize(width: 680, height: 560)
+        case .general: return NSSize(width: 680, height: L10n.isChinese ? 560 : 590)
         case .drag: return NSSize(width: 680, height: 560)
         case .shortcuts: return NSSize(width: 680, height: 600)
         case .custom: return NSSize(width: 680, height: 520)
