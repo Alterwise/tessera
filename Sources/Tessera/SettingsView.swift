@@ -1,4 +1,5 @@
 import AppKit
+import AppUpdater
 import SwiftUI
 import TesseraCore
 import UniformTypeIdentifiers
@@ -24,7 +25,7 @@ enum SettingsTab: String, CaseIterable {
     /// 这一页的内容大小（不含工具栏）。切换页面时窗口跟着变高变矮。
     var contentSize: NSSize {
         switch self {
-        case .general: return NSSize(width: 680, height: 480)
+        case .general: return NSSize(width: 680, height: 560)
         case .drag: return NSSize(width: 680, height: 560)
         case .shortcuts: return NSSize(width: 680, height: 600)
         case .custom: return NSSize(width: 680, height: 520)
@@ -41,6 +42,7 @@ struct SettingsContext {
     let settings: AppSettings
     let permission: AccessibilityPermission
     let workspaceRunner: WorkspaceRunner
+    let updates: UpdateController
     let onRecordingChanged: (Bool) -> Void
 }
 
@@ -58,7 +60,7 @@ struct SettingsPane: View {
         let settings = context.settings
         switch tab {
         case .general:
-            GeneralSettings(settings: settings, permission: context.permission)
+            GeneralSettings(settings: settings, permission: context.permission, updates: context.updates)
         case .drag:
             DragSettings(settings: settings)
         case .shortcuts:
@@ -83,6 +85,7 @@ struct SettingsPane: View {
 private struct GeneralSettings: View {
     @Bindable var settings: AppSettings
     let permission: AccessibilityPermission
+    @Bindable var updates: UpdateController
     @State private var launchAtLogin = LoginItem.isEnabled
     @State private var loginError: String?
 
@@ -144,6 +147,15 @@ private struct GeneralSettings: View {
                     Divider()
                     Text("中文").tag(AppLanguage.chinese)
                     Text("English").tag(AppLanguage.english)
+                }
+            }
+
+            Section {
+                Toggle(isOn: $updates.checksAutomatically) {
+                    SettingLabel(title: L10n.text("settings.general.updates"), detail: L10n.text("settings.general.updatesHint"))
+                }
+                LabeledContent(L10n.format("settings.about.version", AppInfo.version)) {
+                    Button(L10n.text("settings.general.checkNow")) { updates.checkNow() }
                 }
             }
 

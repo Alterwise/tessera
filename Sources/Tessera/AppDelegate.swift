@@ -1,4 +1,5 @@
 import AppKit
+import AppUpdater
 import TesseraCore
 
 @MainActor
@@ -18,10 +19,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var dragSnap = DragSnapController(engine: engine, settings: settings)
     private lazy var workspaceRunner = WorkspaceRunner(engine: engine, settings: settings)
     private lazy var onboarding = OnboardingWindowController(permission: permission)
+    private let updates = UpdateController(options: Updates.options, localization: Updates.localization)
     private lazy var statusLayoutMenu = makeLayoutMenu(trigger: .frontmost)
     private lazy var dockLayoutMenu = makeLayoutMenu(trigger: .dockMenu)
     private lazy var settingsWindow = SettingsWindowController(
-        settings: settings, permission: permission, workspaceRunner: workspaceRunner,
+        settings: settings, permission: permission, workspaceRunner: workspaceRunner, updates: updates,
         onRecordingChanged: { [weak self] recording in
             self?.hotkeys.setSuspended(recording, for: .recording)
         })
@@ -43,20 +45,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             dockIcon.rebuildMainMenu(visible: settings.showInDock)
         }
 
-        let statusItem = StatusItemController(layoutMenu: statusLayoutMenu)
+        let statusItem = StatusItemController(layoutMenu: statusLayoutMenu, updates: updates)
         statusItem.onShowSettings = { [weak self] in self?.settingsWindow.show() }
         statusItem.onShowAbout = { [weak self] in self?.settingsWindow.show(selecting: .about) }
         self.statusItem = statusItem
 
         dockIcon.onShowSettings = { [weak self] in self?.settingsWindow.show() }
         dockIcon.onShowAbout = { [weak self] in self?.settingsWindow.show(selecting: .about) }
+        dockIcon.onCheckForUpdates = { [weak self] in self?.updates.checkNow() }
         settings.onShowInDockChanged = { [weak self] in
             guard let self else { return }
             dockIcon.setVisible(settings.showInDock)
         }
 
         hotkeys.onAction = { [weak self] owner in self?.performer.perform(owner) }
-        hotkeys.register(settings.registry.allBindings)
+        if !UpdateDebug.isActive { hotkeys.register(settings.registry.allBindings) }
         settings.onShortcutsChanged = { [weak self] in
             guard let self else { return }
             hotkeys.register(settings.registry.allBindings)
@@ -87,9 +90,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         permission.startMonitoring()
         updateDragSnapping()
 
-        if !permission.isTrusted {
+        if !permission.isTrusted, !UpdateDebug.isActive {
             onboarding.show()
         }
+
+        // 正在拖窗口、摆 App 组合、开着文件面板时，不弹更新提示也不安装。
+        updates.isBusy = { [weak self] in
+            guard let self else { return false }
+            return NSEvent.pressedMouseButtons != 0 || workspaceRunner.isApplying || NSApp.modalWindow != nil
+        }
+        updates.onUpdated = { version in Toast.show(L10n.format("update.done", version), lines: [], seconds: 4) }
+        updates.start()
     }
 
     /// 自动化入口，用 `open -g` 打开就不会把 Tessera 切到前台，脚本、Raycast、Alfred 都能调：

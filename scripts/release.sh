@@ -2,6 +2,9 @@
 # 发版：按 VERSION 文件的版本号，编通用二进制（Apple 芯片 + Intel）、临时签名、打 zip，
 # 先跑单测和个人信息检查，打包前后各检查一次安装包，再 push，最后用 gh 建 GitHub Release（标签 v<版本号>）并上传 zip。
 #
+# 每个版本还要签一份更新说明 build/update.json，和 zip 一起上传，装着旧版的人才能自动更新。
+# 签名用钥匙串里的私钥（见 scripts/update-key.sh），中途系统会弹窗问，点「允许」。
+#
 # 发版说明写在 docs/release-notes/v<版本号>.md，没有就用通用的安装说明。
 #
 # TESSERA_REUSE_BUILD=1：不重新构建，直接打包 build/app.noindex/Tessera.app（要求它是当前提交构建的通用二进制）。
@@ -12,6 +15,7 @@ cd "$(dirname "$0")/.."
 VERSION=$(tr -d '[:space:]' < VERSION)
 TAG="v$VERSION"
 ZIP="build/Tessera-$VERSION.zip"
+MANIFEST="build/update.json"
 NOTES="docs/release-notes/$TAG.md"
 
 if [[ -n "$(git status --porcelain)" ]]; then
@@ -51,6 +55,14 @@ ditto -c -k --sequesterRsrc --keepParent build/app.noindex/Tessera.app "$ZIP"
 shasum -a 256 "$ZIP"
 ./scripts/check-package.sh "$ZIP"
 
+echo "==> 签名更新说明（系统会弹窗问能不能用签名密钥，点「允许」）"
+rm -f "$MANIFEST"
+NOTES_FOR_UPDATE="-"
+[[ -f "$NOTES" ]] && NOTES_FOR_UPDATE="$NOTES"
+./scripts/update-key.sh sign build/app.noindex/Tessera.app "$ZIP" "$NOTES_FOR_UPDATE" "$MANIFEST"
+# 让刚编好的 App 用自己带的公钥验一遍。这一步不过，发出去的更新谁也装不上。
+build/app.noindex/Tessera.app/Contents/MacOS/Tessera --verify-update "$MANIFEST" "$ZIP"
+
 echo "==> push"
 git push origin HEAD
 
@@ -71,5 +83,5 @@ NOTES_EOF
 fi
 
 echo "==> 建 GitHub Release $TAG"
-gh release create "$TAG" "$ZIP" --title "Tessera $VERSION" --notes-file "$NOTES" --target "$(git rev-parse HEAD)"
+gh release create "$TAG" "$ZIP" "$MANIFEST" --title "Tessera $VERSION" --notes-file "$NOTES" --target "$(git rev-parse HEAD)"
 echo "==> 完成"

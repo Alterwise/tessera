@@ -12,7 +12,7 @@ final class WorkspaceRunner {
     /// 每个组合上一次应用时没做成的事（没搬到桌面、中途停下……），设置里显示。没问题是空数组。
     private(set) var lastIssues: [UUID: [String]] = [:]
     /// 正在应用：搬窗口要模拟按住鼠标，同时只做一个组合。
-    @ObservationIgnored private var isApplying = false
+    @ObservationIgnored private(set) var isApplying = false
 
     /// 没开的 App 最多等这么久让它的窗口出现。
     private let launchTimeout: TimeInterval = 15

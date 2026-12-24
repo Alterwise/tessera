@@ -6,6 +6,7 @@ import AppKit
 final class DockIcon: NSObject {
     var onShowSettings: (() -> Void)?
     var onShowAbout: (() -> Void)?
+    var onCheckForUpdates: (() -> Void)?
 
     /// 启动时用，App 跑起来之前就定好，免得图标闪一下。
     func applyAtLaunch(visible: Bool) {
@@ -39,6 +40,7 @@ final class DockIcon: NSObject {
     private func makeMainMenu() -> NSMenu {
         let app = NSMenu(title: "Tessera")
         app.addItem(item("menu.about", #selector(showAbout), target: self))
+        app.addItem(item("menu.checkForUpdates", #selector(checkForUpdates), target: self))
         app.addItem(.separator())
         app.addItem(item("menu.settings", #selector(showSettings), key: ",", target: self))
         app.addItem(.separator())
@@ -66,4 +68,5 @@ final class DockIcon: NSObject {
 
     @objc private func showSettings() { onShowSettings?() }
     @objc private func showAbout() { onShowAbout?() }
+    @objc private func checkForUpdates() { onCheckForUpdates?() }
 }

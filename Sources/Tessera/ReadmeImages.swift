@@ -1,4 +1,5 @@
 import AppKit
+import AppUpdater
 import SwiftUI
 import TesseraCore
 
@@ -90,11 +91,17 @@ enum ReadmeImages {
         ]
     }
 
+    /// 截图用的更新控制器：不启动，不联网，也不读写用户自己的设置。
+    static func sampleUpdates() -> UpdateController {
+        UpdateController(options: Updates.options, localization: Updates.localization,
+                         defaults: UserDefaults(suiteName: "io.github.maxiaoyancn.tessera.sample-updates") ?? .standard)
+    }
+
     /// 设置窗口某一页的截图（不显示出来的窗口，连工具栏一起渲染）。
     static func settingsShot(_ tab: SettingsTab, settings: AppSettings, runner: WorkspaceRunner,
                              appearance: NSAppearance.Name = .aqua) -> Data? {
         let context = SettingsContext(settings: settings, permission: AccessibilityPermission(forcedTrusted: true),
-                                      workspaceRunner: runner, onRecordingChanged: { _ in })
+                                      workspaceRunner: runner, updates: sampleUpdates(), onRecordingChanged: { _ in })
         let window = ScreenshotWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
         window.appearance = NSAppearance(named: appearance)
         SettingsWindowController.configure(window, context: context, selected: tab)

@@ -1,7 +1,12 @@
 import AppKit
+import AppUpdater
 
 // Tessera 入口。--snapshot <目录> 把引导界面渲染成 PNG（调试用）；--readme-images <目录> 生成 README 用的图。
 MainActor.assumeIsolated {
+    // 更新换好文件以后，旧版的程序会带着参数再跑一次，负责打开新版；发版时也用它验更新包。都不是正常启动。
+    UpdateHelper.runIfRequested()
+    UpdateVerifier.runIfRequested(Updates.options)
+
     let arguments = CommandLine.arguments
     if let index = arguments.firstIndex(of: "--snapshot"), index + 1 < arguments.count {
         Snapshots.render(to: URL(fileURLWithPath: arguments[index + 1]))
