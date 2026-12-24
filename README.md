@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <sub>免费开源 · 约 1 MB · 只在检查更新时联网，不收集数据 · Apple 芯片和 Intel 芯片 · macOS 14 或更新</sub>
+  <sub>免费开源 · 约 2 MB · 只在检查更新时联网，不收集数据 · Apple 芯片和 Intel 芯片 · macOS 14 或更新</sub>
 </p>
 
 <br>

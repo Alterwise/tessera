@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <sub>Free and open source · About 1 MB · Online only to check for updates, no data collection · Apple silicon and Intel · macOS 14 or later</sub>
+  <sub>Free and open source · About 2 MB · Online only to check for updates, no data collection · Apple silicon and Intel · macOS 14 or later</sub>
 </p>
 
 <br>
