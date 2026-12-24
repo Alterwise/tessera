@@ -388,7 +388,7 @@ A shortcut takes a shorter path: Carbon calls `HotkeyCenter`, `ActionPerformer` 
 | `Sources/Tessera/LoginItem.swift`, `L10n.swift` | Launch at login, interface language |
 | `Sources/Tessera/ReadmeImages.swift`, `ReadmeIllustrations.swift`, `Snapshots.swift`, `WindowCapture.swift` | Rendering the README illustrations and settings screenshots off screen (screenshots use sample data, displays and desktops) |
 | `Tests/TesseraCoreTests` | 126 unit tests (Swift Testing) |
-| `scripts/` | Build, install, release, and the personal-info check before pushing |
+| `scripts/` | Build, install, release, the personal-info check before pushing, and the package check before a release |
 | `Resources/` | Info.plist, icon, English and Chinese strings |
 
 ## Development

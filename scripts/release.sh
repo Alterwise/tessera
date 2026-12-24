@@ -1,6 +1,6 @@
 #!/bin/bash
 # 发版：按 VERSION 文件的版本号，编通用二进制（Apple 芯片 + Intel）、临时签名、打 zip，
-# 先跑单测和个人信息检查，再 push，最后用 gh 建 GitHub Release（标签 v<版本号>）并上传 zip。
+# 先跑单测和个人信息检查，打包前后各检查一次安装包，再 push，最后用 gh 建 GitHub Release（标签 v<版本号>）并上传 zip。
 #
 # 发版说明写在 docs/release-notes/v<版本号>.md，没有就用通用的安装说明。
 #
@@ -43,10 +43,13 @@ codesign --verify --strict build/app.noindex/Tessera.app
 ARCHS=$(lipo -archs build/app.noindex/Tessera.app/Contents/MacOS/Tessera)
 [[ "$ARCHS" == *arm64* && "$ARCHS" == *x86_64* ]] || { echo "不是通用二进制：$ARCHS"; exit 1; }
 
+./scripts/check-package.sh build/app.noindex/Tessera.app
+
 echo "==> 打包 $ZIP"
 rm -f "$ZIP"
 ditto -c -k --sequesterRsrc --keepParent build/app.noindex/Tessera.app "$ZIP"
 shasum -a 256 "$ZIP"
+./scripts/check-package.sh "$ZIP"
 
 echo "==> push"
 git push origin HEAD

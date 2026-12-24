@@ -388,7 +388,7 @@ sequenceDiagram
 | `Sources/Tessera/LoginItem.swift`、`L10n.swift` | 开机启动、界面语言 |
 | `Sources/Tessera/ReadmeImages.swift`、`ReadmeIllustrations.swift`、`Snapshots.swift`、`WindowCapture.swift` | 离屏生成 README 的插图和设置截图（截图用示例数据、示例屏幕和桌面） |
 | `Tests/TesseraCoreTests` | 126 个单测（Swift Testing） |
-| `scripts/` | 构建、安装、发版、推送前的个人信息检查 |
+| `scripts/` | 构建、安装、发版、推送前的个人信息检查、发版前的安装包检查 |
 | `Resources/` | Info.plist、图标、中英文文案 |
 
 ## 开发
