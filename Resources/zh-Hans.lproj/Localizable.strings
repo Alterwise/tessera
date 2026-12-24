@@ -231,3 +231,4 @@
 "update.error.notReplaceable" = "Tessera 现在的位置没法自己更新，请到下载页下载新版。";
 "update.error.replaceFailed" = "没能替换掉旧版，现在的版本没有变。请到下载页手动下载新版。";
 "update.error.launchFailed" = "新版没能打开，已经恢复成原来的版本。";
+"update.error.restoreFailed" = "替换到一半出了问题，旧版没能放回原位。请到下载页下载新版，拖进「应用程序」，设置都还在。";

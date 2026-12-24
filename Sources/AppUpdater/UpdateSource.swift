@@ -35,7 +35,7 @@ public struct UpdateSource: Sendable {
         base = testBase
         self.repository = repository
         self.assetName = assetName
-        policy = AddressPolicy(testPort: testBase.port)
+        policy = AddressPolicy(testPorts: testBase.port.map { [$0] } ?? [])
     }
     #endif
 }
@@ -45,12 +45,12 @@ public struct UpdateSource: Sendable {
 /// 这些域名都归 GitHub 管，内容真假另外靠签名把关。
 struct AddressPolicy: Sendable {
     #if DEBUG
-    var testPort: Int?
+    var testPorts: [Int] = []
     #endif
 
     func allows(_ url: URL) -> Bool {
         #if DEBUG
-        if let testPort, url.scheme == "http", url.host() == "127.0.0.1", url.port == testPort { return true }
+        if url.scheme == "http", url.host() == "127.0.0.1", let port = url.port, testPorts.contains(port) { return true }
         #endif
         guard url.scheme?.lowercased() == "https", url.user() == nil, url.password() == nil,
               url.port == nil || url.port == 443, let host = url.host()?.lowercased() else { return false }

@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <sub>免费开源 · 约 1 MB · 不联网，不收集数据 · Apple 芯片和 Intel 芯片 · macOS 14 或更新</sub>
+  <sub>免费开源 · 约 1 MB · 只在检查更新时联网，不收集数据 · Apple 芯片和 Intel 芯片 · macOS 14 或更新</sub>
 </p>
 
 <br>
@@ -145,7 +145,7 @@
 <h2 align="center">小巧，安静，开源。</h2>
 
 <p align="center">
-  只用 Apple 自带的框架，没有第三方依赖。不联网，不收集任何数据。<br>
+  只用 Apple 自带的框架，没有第三方依赖。只在检查更新时联网，能关掉；不收集任何数据。<br>
   代码以 MIT 许可证开源，没有内购，也没有订阅。
 </p>
 
@@ -162,7 +162,7 @@
    ```
 3. 按欢迎窗口的提示，到「隐私与安全 › 设备控制和数据访问」（macOS 27 以前叫「隐私与安全性 › 辅助功能」）打开 Tessera 的开关。列表里没有的话，点「+」在「应用程序」里选 Tessera。回到欢迎窗口，它会自己变成「准备好了」。
 
-**更新**：退出 Tessera，用新版替换「应用程序」里的旧版再打开，不用重新授权。
+**更新**：有新版时 Tessera 会提示，点「更新」就行，它自己下载、校验、替换并重新打开，不用重新授权。也可以随时点菜单里的「检查更新…」。0.1.9 及以前的版本没有这个功能，要手动更新一次：退出 Tessera，用新版替换「应用程序」里的旧版再打开。
 
 <details>
 <summary>为什么更新后不用重新授权</summary>
@@ -178,7 +178,14 @@ Release 包用的是临时签名（ad-hoc），每个版本的签名指纹都不
 <details>
 <summary>为什么要「设备控制和数据访问」（辅助功能）权限？</summary>
 
-macOS 只允许有这个权限的 App 移动、缩放别的 App 的窗口，所有窗口管理工具都需要它。Tessera 只用它读写窗口的位置和大小，不读窗口里的内容，也不联网。
+macOS 只允许有这个权限的 App 移动、缩放别的 App 的窗口，所有窗口管理工具都需要它。Tessera 只用它读写窗口的位置和大小，不读窗口里的内容。
+
+</details>
+
+<details>
+<summary>Tessera 会联网吗？</summary>
+
+会联网，只为一件事：检查更新。Tessera 每天最多一次去 GitHub 看有没有新版，点「更新」时从那里下载安装包。不发送任何设备或个人信息，没有统计；不想让它联网，在「设置 › 通用」里关掉「自动检查更新」，之后只有自己点「检查更新…」才会联网。具体发了什么见 [docs/updates.md](docs/updates.md#会发出什么)。
 
 </details>
 
@@ -355,7 +362,8 @@ sequenceDiagram
 - **签名只认 Bundle ID，所以更新不用重新授权。** 没有付费开发者证书，只能临时签名（ad-hoc），每次构建签名指纹都不同；系统默认按签名记辅助功能授权，换个版本就不认了。所以签名的指定要求写成 `identifier "io.github.maxiaoyancn.tessera"`，系统按 Bundle ID 记授权。
 - **授权状态靠通知加轮询。** 系统改辅助功能列表时会发分布式通知 `com.apple.accessibility.api`，但 `AXIsProcessTrusted()` 要过一会儿才变，所以另加 1.5 秒一次的轮询兜底。拿到权限后才装全局鼠标监听，之前装了也收不到事件。
 - **设置分开存，导入整体换。** 偏好设置存 `UserDefaults`，快捷键、自定义布局、App 组合各存一份带版本号的 JSON（`shortcuts.v1`、`customLayouts.v1`、`workspaces.v1`）。导出导入用同一个带版本号的 `SettingsArchive`，版本对不上就拒绝，不会只导入一半。
-- **只用 Apple 自带的框架。** AppKit 和 SwiftUI 画界面，Carbon 管快捷键，辅助功能接口挪窗口，`SMAppService` 管开机启动，读桌面用 SkyLight 的只读接口（见上）；界面语言在运行时切换 `.lproj`，不用重启。默认没有 Dock 图标（`LSUIElement`），在设置 › 通用里打开「在 Dock 显示图标」后才切成普通 App。不联网。
+- **只用 Apple 自带的框架。** AppKit 和 SwiftUI 画界面，Carbon 管快捷键，辅助功能接口挪窗口，`SMAppService` 管开机启动，读桌面用 SkyLight 的只读接口（见上）；界面语言在运行时切换 `.lproj`，不用重启。默认没有 Dock 图标（`LSUIElement`），在设置 › 通用里打开「在 Dock 显示图标」后才切成普通 App。
+- **更新包要过签名。** 每个版本附一份用 Ed25519 签过的更新说明，写着版本号、安装包大小和 SHA-256；公钥写在 App 里，用 CryptoKit 验。只装比现在高的版本，下载地址和每次跳转都只认 GitHub。解压后再查 Bundle ID 和代码签名，都对才和旧版互换位置（APFS 上一步完成），新版打不开就换回旧版。细节、发版和密钥管理见 [docs/updates.md](docs/updates.md)。
 
 ### 代码结构
 
@@ -380,15 +388,18 @@ sequenceDiagram
 | `Sources/Tessera/DragSnapController.swift`、`SnapOverlay.swift`、`ScreenCoordinates.swift` | 拖拽贴靠、预览浮层、浮层用的坐标换算 |
 | `Sources/Tessera/WorkspaceRunner.swift` | 应用、保存 App 组合：打开 App、摆到屏和位置、搬到目标桌面 |
 | `Sources/Tessera/Spaces.swift`、`SpaceMover.swift` | 读桌面（SkyLight 只读接口，退回 `com.apple.spaces`）；按住标题栏把窗口搬到别的桌面 |
-| `Sources/Tessera/Toast.swift` | 屏幕上方的提示（App 组合没摆成时） |
+| `Sources/Tessera/Toast.swift` | 屏幕上方的提示（App 组合没摆成时、更新完成时） |
 | `Sources/Tessera/StatusItemController.swift`、`StatusIcon.swift`、`LayoutMenu.swift`、`LayoutGlyph.swift`、`KeyEquivalents.swift` | 菜单栏图标和菜单、布局小图标、菜单里显示的快捷键 |
 | `Sources/Tessera/DockIcon.swift`、`Sources/TesseraCore/RecentApps.swift` | Dock 图标的显示和隐藏、从 Dock 菜单选布局时该摆哪个 App 的窗口、关掉设置后回到哪个 App |
 | `Sources/Tessera/Settings*.swift`、`*Settings.swift`、`ShortcutRecorder.swift`、`Onboarding*.swift` | 设置窗口和欢迎窗口（SwiftUI） |
 | `Sources/Tessera/AppSettings.swift`、`SettingsBackup.swift` | 保存设置、导出导入 |
 | `Sources/Tessera/LoginItem.swift`、`L10n.swift` | 开机启动、界面语言 |
 | `Sources/Tessera/ReadmeImages.swift`、`ReadmeIllustrations.swift`、`Snapshots.swift`、`WindowCapture.swift` | 离屏生成 README 的插图和设置截图（截图用示例数据、示例屏幕和桌面） |
-| `Tests/TesseraCoreTests` | 126 个单测（Swift Testing） |
-| `scripts/` | 构建、安装、发版、推送前的个人信息检查、发版前的安装包检查 |
+| `Sources/Tessera/Updates.swift` | 更新的开关、公钥、仓库地址 |
+| `Sources/AppUpdater` | 检查更新和安装更新（和 Pictor 共用同一份） |
+| `Sources/UpdateSigner` | 发版工具，不进 App：生成签名密钥、签更新说明 |
+| `Tests/TesseraCoreTests`、`Tests/AppUpdaterTests` | 单测（Swift Testing） |
+| `scripts/` | 构建、安装、发版、更新的签名密钥和端到端测试、推送前的个人信息检查、发版前的安装包检查 |
 | `Resources/` | Info.plist、图标、中英文文案 |
 
 ## 开发
@@ -398,6 +409,9 @@ sequenceDiagram
 ```bash
 # 跑单测（用 Xcode 的工具链，不改系统默认的开发工具路径）
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --scratch-path .build-xcode
+
+# 端到端测试更新（在临时目录里真的更新一次，不碰装好的那份）
+./scripts/test-update.sh
 
 # 构建并装进 /Applications（只编本机芯片，临时签名）
 ./scripts/install.sh
@@ -409,7 +423,7 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --scratch-pa
 build/app.noindex/Tessera.app/Contents/MacOS/Tessera --readme-images docs/images -AppleLanguages '(zh-Hans)'
 build/app.noindex/Tessera.app/Contents/MacOS/Tessera --readme-images docs/images -AppleLanguages '(en)'
 
-# 发版：按 VERSION 文件的版本号编通用二进制、打 zip、建 GitHub Release
+# 发版：按 VERSION 文件的版本号编通用二进制、打 zip、签更新说明、建 GitHub Release
 ./scripts/release.sh
 
 # 启用 push 前的个人信息检查

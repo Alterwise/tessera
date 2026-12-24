@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <sub>Free and open source · About 1 MB · No network, no data collection · Apple silicon and Intel · macOS 14 or later</sub>
+  <sub>Free and open source · About 1 MB · Online only to check for updates, no data collection · Apple silicon and Intel · macOS 14 or later</sub>
 </p>
 
 <br>
@@ -145,7 +145,7 @@ Shortcuts act on the front window. On a display in portrait orientation, thirds,
 <h2 align="center">Small. Quiet. Open.</h2>
 
 <p align="center">
-  Built only on Apple frameworks, with no third-party code. No network access, no data collection.<br>
+  Built only on Apple frameworks, with no third-party code. Goes online only to check for updates, which you can turn off. No data collection.<br>
   Open source under the MIT license, with no in-app purchases or subscriptions.
 </p>
 
@@ -162,7 +162,7 @@ Requires macOS 14 (Sonoma) or later, on a Mac with Apple silicon or an Intel pro
    ```
 3. Follow the welcome window: turn on Tessera under Privacy & Security › Device Control and Data Access (called Accessibility before macOS 27). If it isn't listed, click + and choose Tessera in Applications. The welcome window changes to “All set” by itself.
 
-**Updating**: quit Tessera, replace it in Applications with the new version and open it. No new permission is needed.
+**Updating**: Tessera tells you when there’s a new version. Click Update and it downloads, checks and installs it, then reopens; no new permission is needed. You can also choose Check for Updates… from the menu at any time. Versions up to 0.1.9 can’t do this, so update once by hand: quit Tessera, replace it in Applications with the new version and open it.
 
 <details>
 <summary>Why updates keep the permission</summary>
@@ -178,7 +178,14 @@ If shortcuts and dragging stop working after an update, run `tccutil reset Acces
 <details>
 <summary>Why does Tessera need Device Control and Data Access (Accessibility) permission?</summary>
 
-macOS only lets apps with this permission move and resize other apps' windows; every window manager needs it. Tessera uses it only to read and set window positions and sizes. It doesn't read window contents and doesn't go online.
+macOS only lets apps with this permission move and resize other apps' windows; every window manager needs it. Tessera uses it only to read and set window positions and sizes. It doesn't read window contents.
+
+</details>
+
+<details>
+<summary>Does Tessera go online?</summary>
+
+For one thing only: updates. At most once a day Tessera asks GitHub whether there’s a new version, and it downloads the new version from there when you click Update. It sends no device or personal information and has no analytics. To stop it, turn off “Check for updates automatically” in Settings › General; after that Tessera goes online only when you choose Check for Updates…. What exactly is sent is described in [docs/updates.md](docs/updates.md) (Chinese).
 
 </details>
 
@@ -355,7 +362,8 @@ A shortcut takes a shorter path: Carbon calls `HotkeyCenter`, `ActionPerformer` 
 - **The signature trusts the Bundle ID, so updates keep permission.** Without a paid developer certificate the app is ad hoc signed, and every build has a different signature; macOS records Accessibility permission by signature by default, so a new version would not be recognized. The signature's designated requirement is therefore `identifier "io.github.maxiaoyancn.tessera"`, and macOS records the permission by Bundle ID.
 - **Permission status comes from a notification plus polling.** macOS posts the distributed notification `com.apple.accessibility.api` when the Accessibility list changes, but `AXIsProcessTrusted()` catches up a little later, so a 1.5-second poll backs it up. The global mouse monitor is installed only after permission is granted; installed earlier, it receives nothing.
 - **Settings are stored separately and imported as a whole.** Preferences live in `UserDefaults`; shortcuts, custom layouts and workspaces are each a versioned JSON value (`shortcuts.v1`, `customLayouts.v1`, `workspaces.v1`). Export and import use a single versioned `SettingsArchive`; a file with another version is rejected, so an import never half-applies.
-- **Apple frameworks only.** AppKit and SwiftUI for the interface, Carbon for shortcuts, the Accessibility API for windows, `SMAppService` for launch at login, SkyLight's read-only calls for desktops (see above); the interface language switches `.lproj` at runtime with no restart. There's no Dock icon by default (`LSUIElement`); turning on Show icon in the Dock under Settings › General switches Tessera to a regular app. No networking.
+- **Apple frameworks only.** AppKit and SwiftUI for the interface, Carbon for shortcuts, the Accessibility API for windows, `SMAppService` for launch at login, SkyLight's read-only calls for desktops (see above); the interface language switches `.lproj` at runtime with no restart. There's no Dock icon by default (`LSUIElement`); turning on Show icon in the Dock under Settings › General switches Tessera to a regular app.
+- **Updates must be signed.** Each release comes with a manifest signed with Ed25519 that lists the version, download size and SHA-256; the public key is built into the app and checked with CryptoKit. Only higher versions install, and the download address and every redirect must be on GitHub. After unpacking, the bundle ID and code signature are checked too; only then do the old and new versions swap places (a single step on APFS), and if the new version doesn't open, the old one comes back. Details, releasing and key handling are in [docs/updates.md](docs/updates.md) (Chinese).
 
 ### Code layout
 
@@ -380,15 +388,18 @@ A shortcut takes a shorter path: Carbon calls `HotkeyCenter`, `ActionPerformer` 
 | `Sources/Tessera/DragSnapController.swift`, `SnapOverlay.swift`, `ScreenCoordinates.swift` | Drag snapping, the preview overlay, and its coordinate conversion |
 | `Sources/Tessera/WorkspaceRunner.swift` | Applying and saving workspaces: opening apps, placing them on their display and spot, moving them to their desktop |
 | `Sources/Tessera/Spaces.swift`, `SpaceMover.swift` | Reading desktops (SkyLight's read-only calls, falling back to `com.apple.spaces`); moving a window to another desktop by holding its title bar |
-| `Sources/Tessera/Toast.swift` | The notice at the top of the screen (when a workspace couldn't be fully applied) |
+| `Sources/Tessera/Toast.swift` | The notice at the top of the screen (when a workspace couldn't be fully applied, and after an update) |
 | `Sources/Tessera/StatusItemController.swift`, `StatusIcon.swift`, `LayoutMenu.swift`, `LayoutGlyph.swift`, `KeyEquivalents.swift` | Menu bar icon and menu, layout glyphs, shortcuts shown in the menu |
 | `Sources/Tessera/DockIcon.swift`, `Sources/TesseraCore/RecentApps.swift` | Showing and hiding the Dock icon, whose window a layout picked from the Dock menu applies to, which app to return to after Settings closes |
 | `Sources/Tessera/Settings*.swift`, `*Settings.swift`, `ShortcutRecorder.swift`, `Onboarding*.swift` | Settings and welcome windows (SwiftUI) |
 | `Sources/Tessera/AppSettings.swift`, `SettingsBackup.swift` | Storing settings, export and import |
 | `Sources/Tessera/LoginItem.swift`, `L10n.swift` | Launch at login, interface language |
 | `Sources/Tessera/ReadmeImages.swift`, `ReadmeIllustrations.swift`, `Snapshots.swift`, `WindowCapture.swift` | Rendering the README illustrations and settings screenshots off screen (screenshots use sample data, displays and desktops) |
-| `Tests/TesseraCoreTests` | 126 unit tests (Swift Testing) |
-| `scripts/` | Build, install, release, the personal-info check before pushing, and the package check before a release |
+| `Sources/Tessera/Updates.swift` | Update switches, public key and repository |
+| `Sources/AppUpdater` | Checking for and installing updates (the same code as in Pictor) |
+| `Sources/UpdateSigner` | Release tool, not part of the app: creates the signing key and signs the update manifest |
+| `Tests/TesseraCoreTests`, `Tests/AppUpdaterTests` | Unit tests (Swift Testing) |
+| `scripts/` | Build, install, release, the update signing key and end-to-end update test, the personal-info check before pushing, and the package check before a release |
 | `Resources/` | Info.plist, icon, English and Chinese strings |
 
 ## Development
@@ -398,6 +409,9 @@ You need the full Xcode 16 or later (the Command Line Tools alone aren't enough:
 ```bash
 # Run the unit tests with Xcode's toolchain, without changing the system default
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --scratch-path .build-xcode
+
+# Test updating end to end (a real update in a temporary folder; the installed app isn't touched)
+./scripts/test-update.sh
 
 # Build and install into /Applications (this Mac's architecture only, ad hoc signed)
 ./scripts/install.sh
@@ -409,7 +423,7 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --scratch-pa
 build/app.noindex/Tessera.app/Contents/MacOS/Tessera --readme-images docs/images -AppleLanguages '(en)'
 build/app.noindex/Tessera.app/Contents/MacOS/Tessera --readme-images docs/images -AppleLanguages '(zh-Hans)'
 
-# Release: build a universal binary for the version in VERSION, zip it, create a GitHub release
+# Release: build a universal binary for the version in VERSION, zip it, sign the update manifest, create a GitHub release
 ./scripts/release.sh
 
 # Run the personal-info check before every push

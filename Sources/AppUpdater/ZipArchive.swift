@@ -155,7 +155,10 @@ struct ZipArchive {
             guard entry.compressedSize == entry.size else { throw UpdateError.badArchive }
             return Data(packed)
         }
-        guard entry.size > 0 else { return Data() }
+        guard !packed.isEmpty else {
+            guard entry.size == 0 else { throw UpdateError.badArchive }
+            return Data()
+        }
         // 多给一个字节：解出来比说好的长也看得出来。
         var output = Data(count: entry.size + 1)
         let written = output.withUnsafeMutableBytes { target in

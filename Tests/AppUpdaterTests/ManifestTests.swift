@@ -81,7 +81,14 @@ struct ManifestTests {
         #expect(try result { $0.minimumSystemVersion = "" } == .badManifest)
     }
 
-    @Test("不是更新说明、太大：不认", arguments: [Data(), Data("{}".utf8), Data("<html>".utf8), Data(count: SignedManifest.maximumSize + 1)])
+    @Test("签名对但太大：不认") func tooLarge() throws {
+        var large = manifest
+        large.notes = ["en": String(repeating: "x", count: SignedManifest.maximumSize)]
+        let data = try SignedManifest.sign(large, with: [key])
+        #expect(thrown { _ = try SignedManifest.open(data, publicKeys: [publicKey(key)]) } == .badManifest)
+    }
+
+    @Test("不是更新说明：不认", arguments: [Data(), Data("{}".utf8), Data("<html>".utf8)])
     func garbage(_ data: Data) {
         #expect(thrown { _ = try SignedManifest.open(data, publicKeys: [publicKey(key)]) } == .badManifest)
     }

@@ -14,8 +14,10 @@ final class FakeServer: @unchecked Sendable {
 
     private let listener: NWListener
     private let queue = DispatchQueue(label: "fake-server")
-    private let replies: [String: Reply]
+    private var replies: [String: Reply]
     private var log: [String] = []
+
+    func reply(to path: String, with reply: Reply) { queue.sync { replies[path] = reply } }
 
     var requests: [String] { queue.sync { log } }
     var base: URL { URL(string: "http://127.0.0.1:\(listener.port!.rawValue)")! }

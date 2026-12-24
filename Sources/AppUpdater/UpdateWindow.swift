@@ -1,9 +1,18 @@
 import AppKit
 import SwiftUI
 
+/// 更新窗口露出来的几个动作。测试时换成假的，不在屏幕上弹窗。
+@MainActor
+protocol UpdatePresenting: AnyObject {
+    var isVisible: Bool { get }
+    /// activating：要不要把窗口激活、抢键盘焦点。
+    func show(activating: Bool)
+    func close()
+}
+
 /// 更新窗口：检查结果、更新内容、下载进度、出错原因都在这一个窗口里。
 @MainActor
-final class UpdateWindowController: NSObject, NSWindowDelegate {
+final class UpdateWindowController: NSObject, NSWindowDelegate, UpdatePresenting {
     private unowned let updates: UpdateController
     private var window: NSWindow?
 

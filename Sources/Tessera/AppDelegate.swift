@@ -94,11 +94,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             onboarding.show()
         }
 
-        // 正在拖窗口、摆 App 组合、开着文件面板时，不弹更新提示也不安装。
-        updates.isBusy = { [weak self] in
-            guard let self else { return false }
-            return NSEvent.pressedMouseButtons != 0 || workspaceRunner.isApplying || NSApp.modalWindow != nil
-        }
+        // 正在摆 App 组合时，不弹更新提示也不安装。按着鼠标（拖窗口）、开着对话框由 AppUpdater 自己看。
+        updates.isBusy = { [weak self] in self?.workspaceRunner.isApplying == true }
         updates.onUpdated = { version in Toast.show(L10n.format("update.done", version), lines: [], seconds: 4) }
         updates.start()
     }

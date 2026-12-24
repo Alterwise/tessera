@@ -9,6 +9,8 @@ public enum UpdateError: String, Error, Equatable, Sendable {
     case sizeMismatch, hashMismatch, badArchive, badBundle
     // 装不上
     case needsNewerSystem, notReplaceable, replaceFailed, launchFailed
+    /// 换到一半失败，旧版也没能放回原位。旧版还在临时目录里，不能删。
+    case restoreFailed
 
     /// 请求没发出去，不算「今天检查过」，过一会儿再试。
     var neverReachedServer: Bool { self == .offline }

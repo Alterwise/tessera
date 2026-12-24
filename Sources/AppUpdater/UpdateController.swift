@@ -75,7 +75,10 @@ public final class UpdateController {
     /// 这次检查的结果要不要给用户看（手动检查的）。
     @ObservationIgnored private var reportsResult = false
     @ObservationIgnored private var timer: Timer?
-    @ObservationIgnored private lazy var window = UpdateWindowController(updates: self)
+    @ObservationIgnored lazy var window: any UpdatePresenting = UpdateWindowController(updates: self)
+    /// 测试里换成会失败的。
+    @ObservationIgnored var swap = BundleSwap()
+    @ObservationIgnored var launchHelper: (UpdateHelper.Job) async throws -> Process? = UpdateHelper.launch
 
     public init(options: UpdateOptions, localization: UpdateLocalization, bundle: Bundle = .main, defaults: UserDefaults = .standard) {
         #if DEBUG
@@ -109,7 +112,7 @@ public final class UpdateController {
         case let .restored(version):
             store.failedVersion = version
             phase = .failed(.launchFailed)
-            window.show(activating: false)
+            presentWhenIdle()
         }
 
         // 每半小时看一眼到没到时间，真正发请求每天最多一次。启动后先等一会儿，不和登录时的一堆事抢。
@@ -129,34 +132,43 @@ public final class UpdateController {
         check(manually: false)
     }
 
-    /// 菜单里的「检查更新…」。已经查到新版时直接显示它。
+    /// 菜单里的「检查更新…」。以前查到过新版也重新问一次，可能又出了更新的。
     public func checkNow() {
         switch phase {
-        case .idle, .upToDate, .failed:
+        case .idle, .upToDate, .failed, .available:
             offer = nil
             phase = .checking
             check(manually: true)
-        case .checking, .available, .downloading, .waiting, .installing: break
+        case .checking, .downloading, .waiting, .installing: break
         }
         window.show(activating: true)
     }
 
-    private func check(manually: Bool) {
+    var isIdle: Bool { task == nil }
+
+    /// 停掉正在跑的检查或下载。取消和任务里的 isCancelled 判断都在主线程上，停掉的任务不会再改任何东西。
+    private func stop() {
+        task?.cancel()
+        task = nil
+    }
+
+    func check(manually: Bool) {
         // 自动检查正好在进行时用户点了检查：不重发请求，把它的结果给用户看就行。
         reportsResult = manually
         guard task == nil else { return }
         let previousCheck = store.lastCheck
         store.lastCheck = Date()
         task = Task {
-            defer { task = nil }
             do {
                 let data = try await http.data(from: options.source.manifestURL, limit: SignedManifest.maximumSize)
+                guard !Task.isCancelled else { return }
+                task = nil
                 let manifest = try SignedManifest.open(data, publicKeys: options.publicKeys)
                 let verdict = try manifest.verdict(bundleIdentifier: bundleIdentifier, version: version, system: .currentSystem)
                 finishCheck(verdict, manifest)
-            } catch is CancellationError {
-                phase = .idle
             } catch {
+                guard !Task.isCancelled else { return }
+                task = nil
                 let error = error as? UpdateError ?? .server
                 UpdateDebug.record(.failed(error))
                 // 没连上网的不算查过，下一个半小时再试。
@@ -183,13 +195,20 @@ public final class UpdateController {
         }
     }
 
-    /// 自动检查查到新版：等用户手上没事了再提示，窗口不抢键盘焦点。
+    /// 不是用户点出来的结果：等他手上没事了再提示，窗口不抢键盘焦点。
     private func presentWhenIdle() {
+        let expected = phase
         Task {
-            while isBusy() { try? await Task.sleep(for: .seconds(2)) }
-            guard phase == .available else { return }
-            if options.installsWithoutAsking, canReplace { install() } else { window.show(activating: false) }
+            while isUserBusy { try? await Task.sleep(for: .seconds(1)) }
+            guard phase == expected else { return }
+            if phase == .available, options.installsWithoutAsking, canReplace { install() } else { window.show(activating: false) }
         }
+    }
+
+    /// 按着鼠标、开着对话框（包括附在窗口上的，这时系统不让 App 退出），或者 App 说正忙。
+    private var isUserBusy: Bool {
+        NSEvent.pressedMouseButtons != 0 || NSApp?.modalWindow != nil
+            || NSApp?.windows.contains { $0.attachedSheet != nil } == true || isBusy()
     }
 
     // MARK: - 窗口上的按钮
@@ -210,23 +229,29 @@ public final class UpdateController {
 
     /// 关窗口，或者点「以后再说」「好」「取消」。正在下载的停掉；查到的新版留在菜单里，明天再提示。
     func close() {
-        task?.cancel()
         window.close()
-        phase = offer == nil || phase == .failed(.needsNewerSystem) ? .idle : .available
+        // 正在校验和换文件，停不下来：窗口关了，装好照样重新打开。
+        guard phase != .installing else { return }
+        stop()
+        if phase == .failed(.needsNewerSystem) { offer = nil }
+        phase = offer == nil ? .idle : .available
     }
 
     func install() {
-        guard let offer, task == nil else { return }
+        guard let offer else { return }
+        switch phase {
+        case .downloading, .waiting, .installing: return
+        case .idle, .checking, .upToDate, .available, .failed: stop()
+        }
         phase = .downloading(0)
         task = Task {
-            defer { task = nil }
             do {
                 try await download(offer)
-            } catch is CancellationError {
-                phase = .available
             } catch {
+                guard !Task.isCancelled else { return }
+                task = nil
                 phase = .failed(error as? UpdateError ?? .replaceFailed)
-                window.show(activating: false)
+                presentWhenIdle()
             }
         }
     }
@@ -238,44 +263,41 @@ public final class UpdateController {
         // 和 App 在同一块磁盘上的新临时目录，最后一步才能直接改名，不用复制。
         let workspace = try files.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: app, create: true)
         UpdateDebug.record(workspace: workspace)
-        var handedOver = false
-        defer { if !handedOver { try? files.removeItem(at: workspace) } }
-
-        let archive = workspace.appending(path: "update.zip")
-        try await http.download(from: options.source.archiveURL(version: newVersion), to: archive,
-                                size: manifest.size, sha256: manifest.sha256) { [weak self] fraction in
-            Task { @MainActor in
-                guard let self, case .downloading = self.phase else { return }
-                self.phase = .downloading(fraction)
-            }
-        }
-        phase = .installing
-        let current = app
-        let staged = try await Task.detached {
-            try Self.unpack(archive, in: workspace, matching: manifest, current: current)
-        }.value
-
-        while isBusy() {
-            phase = .waiting
-            try await Task.sleep(for: .seconds(1))
-        }
-        try Task.checkCancellation()
-        phase = .installing
-
-        let identity = try SigningIdentity(of: app)
-        let swap = BundleSwap()
-        try swap.install(staged, over: app) { try BundleCheck.verify($0, matches: manifest, current: identity) }
-        store.pendingVersion = manifest.version
+        var helper: Process?
         do {
-            try UpdateHelper.launch(.init(pid: ProcessInfo.processInfo.processIdentifier, app: app,
-                                          previous: staged, workspace: workspace))
+            let archive = workspace.appending(path: "update.zip")
+            try await http.download(from: options.source.archiveURL(version: newVersion), to: archive,
+                                    size: manifest.size, sha256: manifest.sha256) { [weak self] fraction in
+                Task { @MainActor in
+                    guard let self, case .downloading = self.phase else { return }
+                    self.phase = .downloading(fraction)
+                }
+            }
+            try Task.checkCancellation()
+            phase = .installing
+            let current = app
+            let staged = try await Task.detached {
+                try Self.unpack(archive, in: workspace, matching: manifest, current: current)
+            }.value
+
+            // 助手先起来再换文件：它起不来就不换，免得换完退出了没人打开新版。
+            helper = try await launchHelper(.init(app: app, previous: staged, workspace: workspace))
+            while isUserBusy || UpdateDebug.holdsInstall {
+                phase = .waiting
+                try await Task.sleep(for: .seconds(1))
+            }
+            // 从这里到退出中间不停顿，用户没机会开始新的操作。
+            try Task.checkCancellation()
+            phase = .installing
+            let identity = try SigningIdentity(of: app)
+            try swap.install(staged, over: app) { try BundleCheck.verify($0, matches: manifest, current: identity) }
+            store.pendingVersion = manifest.version
+            NSApp.terminate(nil)
         } catch {
-            store.pendingVersion = nil
-            try swap.exchange(staged, app)
-            throw UpdateError.replaceFailed
+            helper?.terminate()
+            if error as? UpdateError != .restoreFailed { try? files.removeItem(at: workspace) }
+            throw error
         }
-        handedOver = true
-        NSApp.terminate(nil)
     }
 
     /// 解压并检查，返回可以换上去的 .app。

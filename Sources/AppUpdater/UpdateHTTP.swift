@@ -123,7 +123,10 @@ private final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Senda
     private let sink: any Sink
     private var redirects = 0
     private var failure: (any Error)?
+    /// 请求可能还没开始就被取消，这时结果比等它的人先到，先存着。
+    private let lock = NSLock()
     private var continuation: CheckedContinuation<Void, any Error>?
+    private var outcome: Result<Void, any Error>?
 
     init(policy: AddressPolicy, sink: any Sink) {
         self.policy = policy
@@ -132,9 +135,21 @@ private final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Senda
 
     func start(_ task: URLSessionDataTask) async throws {
         try await withCheckedThrowingContinuation { continuation in
-            self.continuation = continuation
-            task.resume()
+            let outcome = lock.withLock {
+                if self.outcome == nil { self.continuation = continuation }
+                return self.outcome
+            }
+            if let outcome { continuation.resume(with: outcome) } else { task.resume() }
         }
+    }
+
+    private func finish(_ result: Result<Void, any Error>) {
+        let waiting = lock.withLock {
+            defer { continuation = nil }
+            outcome = result
+            return continuation
+        }
+        waiting?.resume(with: result)
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
@@ -170,9 +185,10 @@ private final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Senda
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {
-        let result = failure ?? error.map(Self.translate)
-        continuation?.resume(with: result.map { .failure($0) } ?? .success(()))
-        continuation = nil
+        var result = failure ?? error.map(Self.translate)
+        // 跳转过就是 GitHub 回应过了，只是下载域名连不上，不能当成没联网。
+        if redirects > 0, result as? UpdateError == .offline { result = UpdateError.server }
+        finish(result.map { .failure($0) } ?? .success(()))
     }
 
     private func stop(_ task: URLSessionTask, _ error: any Error) {

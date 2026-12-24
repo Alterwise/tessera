@@ -6,11 +6,14 @@ import Security
 /// 点了「允许」才拿得到。公钥写在这一条的注释里，看公钥不用动私钥，也不弹窗。
 struct SigningKeychain {
     static let service = "io.github.maxiaoyancn.app-updates"
-    static let account = "ed25519"
     static let label = "App update signing key (Tessera, Pictor)"
 
     /// 测试时用临时钥匙串；nil 是用户的登录钥匙串。
     var keychain: SecKeychain?
+    var slot = Slot.current
+
+    /// 平时只有 current。换密钥期间多一把 next，两把一起签，新旧版本的 App 都认。
+    enum Slot: String { case current = "ed25519", next = "ed25519-next" }
 
     struct Failure: Error, CustomStringConvertible { let description: String }
 
@@ -23,7 +26,7 @@ struct SigningKeychain {
         // 第二个参数是信任名单，空数组表示谁都不信任，每次都问。
         try check(SecAccessCreate(Self.label as CFString, [] as CFArray, &access), "建访问规则")
         var item: [CFString: Any] = [
-            kSecClass: kSecClassGenericPassword, kSecAttrService: Self.service, kSecAttrAccount: Self.account,
+            kSecClass: kSecClassGenericPassword, kSecAttrService: Self.service, kSecAttrAccount: slot.rawValue,
             kSecAttrLabel: Self.label, kSecAttrComment: Self.encode(key.publicKey), kSecAttrAccess: access as Any,
             // 存成 base64 文字，在「钥匙串访问」里能看、能抄进密码管理器做备份。
             kSecValueData: Data(key.rawRepresentation.base64EncodedString().utf8),
@@ -65,7 +68,7 @@ struct SigningKeychain {
     }
 
     private var query: [CFString: Any] {
-        var query: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: Self.service, kSecAttrAccount: Self.account]
+        var query: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: Self.service, kSecAttrAccount: slot.rawValue]
         if let keychain { query[kSecMatchSearchList] = [keychain] }
         return query
     }

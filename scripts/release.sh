@@ -43,6 +43,9 @@ else
     echo "==> 构建通用二进制"
     TESSERA_UNIVERSAL=1 ./scripts/build-app.sh
 fi
+# 标签、下载地址都按 VERSION 拼，包里的版本不一样的话，用户那边会下载不到。
+BUILT_VERSION=$(defaults read "$PWD/build/app.noindex/Tessera.app/Contents/Info.plist" CFBundleShortVersionString)
+[[ "$BUILT_VERSION" == "$VERSION" ]] || { echo "App 里的版本是 ${BUILT_VERSION}，和 VERSION 文件的 ${VERSION} 不一样"; exit 1; }
 codesign --verify --strict build/app.noindex/Tessera.app
 ARCHS=$(lipo -archs build/app.noindex/Tessera.app/Contents/MacOS/Tessera)
 [[ "$ARCHS" == *arm64* && "$ARCHS" == *x86_64* ]] || { echo "不是通用二进制：$ARCHS"; exit 1; }

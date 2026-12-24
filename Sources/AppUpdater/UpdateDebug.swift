@@ -19,6 +19,9 @@ public enum UpdateDebug {
         UserDefaults.standard.set("\(phase)", forKey: "update.debug.phase")
     }
 
+    /// 假装用户一直在忙，停在换文件之前。
+    static var holdsInstall: Bool { isActive && UserDefaults.standard.bool(forKey: "update.debug.hold") }
+
     static func record(workspace: URL) {
         guard isActive else { return }
         UserDefaults.standard.set(workspace.path, forKey: "update.debug.workspace")
@@ -35,6 +38,7 @@ public enum UpdateDebug {
     #else
     public static let isActive = false
     static let firstCheckDelay: TimeInterval = 30
+    static let holdsInstall = false
     static func record(_ phase: UpdateController.Phase) {}
     static func record(workspace: URL) {}
     #endif

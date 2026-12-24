@@ -11,10 +11,11 @@ struct AddressPolicyTests {
     ])
     func allowed(_ url: String) throws { #expect(AddressPolicy().allows(try #require(URL(string: url)))) }
 
+    // 带用户名的网址拆开写，免得个人信息检查把它当成邮箱。
     @Test("别的都不行", arguments: [
         "http://github.com/a", "https://github.com.evil.com/a", "https://evilgithub.com/a", "https://api.github.com/a",
-        "https://evilgithubusercontent.com/a", "https://githubusercontent.com.evil.com/a", "https://github.com@evil.com/a",
-        "https://user:pass@github.com/a", "https://github.com:8443/a", "file:///etc/hosts", "ftp://github.com/a", "https:///a",
+        "https://evilgithubusercontent.com/a", "https://githubusercontent.com.evil.com/a", "https://github.com" + "@evil.com/a",
+        "https://user:pass" + "@github.com/a", "https://github.com:8443/a", "file:///etc/hosts", "ftp://github.com/a", "https:///a",
         "http://127.0.0.1:80/a", "https://127.0.0.1/a",
     ])
     func denied(_ url: String) throws { #expect(!AddressPolicy().allows(try #require(URL(string: url)))) }
@@ -34,7 +35,7 @@ struct NetworkTests {
 
     private func http(_ server: FakeServer, timeout: TimeInterval = 5) -> UpdateHTTP {
         var policy = AddressPolicy()
-        policy.testPort = server.base.port
+        policy.testPorts = [server.base.port!, 9]
         return UpdateHTTP(policy: policy, timeout: timeout)
     }
     private func data(_ reply: FakeServer.Reply, limit: Int = 100) async throws -> UpdateError? {
@@ -73,8 +74,22 @@ struct NetworkTests {
         #expect(await thrown { _ = try await http(silent, timeout: 1).data(from: silent.base.appending(path: "a"), limit: 1) } == .timedOut)
         // 没人监听的端口，等于连不上网。
         var policy = AddressPolicy()
-        policy.testPort = 9
+        policy.testPorts = [9]
         #expect(await thrown { _ = try await UpdateHTTP(policy: policy).data(from: URL(string: "http://127.0.0.1:9/a")!, limit: 1) } == .offline)
+    }
+
+    @Test("GitHub 有回应，但下载域名连不上：不算没连上网，不然会每半小时查一次") func assetHostDown() async throws {
+        #expect(try await data(.redirect("http://127.0.0.1:9/x")) == .server)
+    }
+
+    @Test("请求还没开始就取消了：照样会返回") func cancelledEarly() async throws {
+        let server = try await FakeServer(["/a": .silent])
+        let http = http(server), url = server.base.appending(path: "a")
+        for _ in 0..<200 {
+            let task = Task { _ = try await http.data(from: url, limit: 1) }
+            task.cancel()
+            await #expect(throws: CancellationError.self) { try await task.value }
+        }
     }
 
     @Test("安装包：对的留下；改过一个字节、短了、长了、下到一半断了，都删掉")

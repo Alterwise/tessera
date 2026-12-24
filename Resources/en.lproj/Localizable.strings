@@ -231,3 +231,4 @@
 "update.error.notReplaceable" = "Tessera can’t update itself from its current location. Get the new version from the download page.";
 "update.error.replaceFailed" = "The old version couldn’t be replaced, so nothing has changed. Get the new version from the download page.";
 "update.error.launchFailed" = "The new version didn’t open, so the previous version was restored.";
+"update.error.restoreFailed" = "Something went wrong while replacing the app, and the old version couldn’t be put back. Get the new version from the download page and move it to Applications. Your settings are kept.";

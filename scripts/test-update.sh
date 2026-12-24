@@ -5,6 +5,8 @@
 # 同时跑；不碰「应用程序」里装的那份，也不碰它的设置和授权。跑完清掉进程、设置和文件。
 #
 #   good      正常更新
+#   wait      下载好了但用户正忙：先不换，忙完再装
+#   quit      等的时候 App 退出了：什么都不换，临时文件清掉
 #   broken    新版一打开就退出：要换回旧版
 #   tampered  安装包改过一个字节：不装
 #   wrongkey  别人的密钥签的：不下载
@@ -15,8 +17,9 @@ cd "$(dirname "$0")/.."
 if [[ -z "${DEVELOPER_DIR:-}" && -d /Applications/Xcode.app ]]; then
     export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 fi
-APP_NAME=Tessera
-REPOSITORY=Alterwise/tessera
+# 这个脚本 Tessera 和 Pictor 两个仓库里是同一份，App 名从 Info.plist 里取。
+APP_NAME=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleName' Resources/Info.plist)
+REPOSITORY=Alterwise/$(tr '[:upper:]' '[:lower:]' <<< "$APP_NAME")
 SCRATCH=.build-xcode
 LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 ID_PREFIX="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' Resources/Info.plist).updatetest"
@@ -95,7 +98,8 @@ run_case() {
 
     defaults write "$id" update.debug.base "http://127.0.0.1:$(cat "$dir/port")"
     defaults write "$id" update.debug.publicKey "$key"
-    defaults write "$id" layout.gap -float 12
+    defaults write "$id" updatetest.setting -float 12
+    [[ $name == wait || $name == quit ]] && defaults write "$id" update.debug.hold -bool true
     local requirement; requirement=$(requirement_of "$app")
     open -n -g "$app"
     local old=""
@@ -104,18 +108,29 @@ run_case() {
     # 每种情况走到终点的样子。
     local version=9.0.0 phase
     case $name in
-        good) version=9.0.1; phase="" ;;
+        good|wait) version=9.0.1; phase="" ;;
+        quit) phase=waiting ;;
         broken) phase="failed(AppUpdater.UpdateError.launchFailed)" ;;
         tampered) phase="failed(AppUpdater.UpdateError.hashMismatch)" ;;
         wrongkey) phase="failed(AppUpdater.UpdateError.badSignature)" ;;
         downgrade) phase="idle" ;;
         cut) phase="failed(AppUpdater.UpdateError.interrupted)" ;;
     esac
+    expect() { if [[ "$2" == "$3" ]]; then echo "  [$name] 对：$1"; else echo "  [$name] 错：$1，应该是「$3」，实际是「$2」"; failures=$((failures + 1)); fi; }
+    if [[ $name == wait || $name == quit ]]; then
+        for _ in $(seq 120); do [[ $(defaults read "$id" update.debug.phase 2>/dev/null) == waiting ]] && break; sleep 0.25; done
+        sleep 2
+        expect "用户忙的时候没换" "$(version_of "$app") $(pid_of "$app")" "9.0.0 $old"
+        expect "助手在等" "$(pgrep -f -- "--finish-update $dir/" | wc -l | tr -d ' ')" 1
+        if [[ $name == wait ]]; then defaults delete "$id" update.debug.hold; else kill "$old"; fi
+    fi
     local now="" running=""
     for _ in $(seq 180); do
         now=$(defaults read "$id" update.debug.phase 2>/dev/null)
         running=$(pid_of "$app")
-        if [[ $name == good ]]; then
+        if [[ $name == quit ]]; then
+            [[ -z $running ]] && break
+        elif [[ $name == good || $name == wait ]]; then
             [[ -n $running && $running != "$old" ]] && ! defaults read "$id" update.pendingVersion >/dev/null 2>&1 && break
         else
             [[ $now == "$phase" && -n $running ]] && break
@@ -125,23 +140,23 @@ run_case() {
     # 助手进程收尾（删临时目录）。
     for _ in $(seq 40); do pgrep -f -- "--finish-update .*$dir/" >/dev/null || break; sleep 0.25; done
 
-    expect() { if [[ "$2" == "$3" ]]; then echo "  [$name] 对：$1"; else echo "  [$name] 错：$1，应该是「$3」，实际是「$2」"; failures=$((failures + 1)); fi; }
-    [[ $name == good ]] || expect "走到的步骤" "$now" "$phase"
+    [[ $name == good || $name == wait ]] || expect "走到的步骤" "$now" "$phase"
     expect "磁盘上的版本" "$(version_of "$app")" "$version"
     expect "签名完整" "$(codesign --verify --strict "$app" 2>&1)" ""
     expect "指定要求没变" "$(requirement_of "$app")" "$requirement"
-    expect "正好有一个在运行" "$(pid_of "$app" | wc -l | tr -d ' ')" 1
+    expect "正在运行的个数" "$(pid_of "$app" | wc -l | tr -d ' ')" "$([[ $name == quit ]] && echo 0 || echo 1)"
     case $name in
-        good|broken) expect "重新打开过" "$([[ -n $running && $running != "$old" ]] && echo yes)" yes ;;
+        quit) ;;
+        good|wait|broken) expect "重新打开过" "$([[ -n $running && $running != "$old" ]] && echo yes)" yes ;;
         *) expect "没有重启过" "$(pid_of "$app")" "$old" ;;
     esac
     case $name in
         wrongkey|downgrade) expect "没去下载安装包" "$(grep -c '\.zip' "$dir/requests.log")" 0 ;;
     esac
     [[ $name == broken ]] && expect "记下了起不来的版本" "$(defaults read "$id" update.failedVersion 2>/dev/null)" 9.0.1
-    expect "原来的设置还在" "$(defaults read "$id" layout.gap)" 12
+    expect "原来的设置还在" "$(defaults read "$id" updatetest.setting)" 12
     case $name in
-        good|broken|tampered|cut)
+        good|wait|quit|broken|tampered|cut)
             local workspace; workspace=$(defaults read "$id" update.debug.workspace 2>/dev/null)
             expect "用过临时目录，用完清掉了" "$([[ -n $workspace && ! -e $workspace ]] && echo yes)" yes ;;
     esac
@@ -158,7 +173,7 @@ run_case() {
     echo $failures > "$dir/failures"
 }
 
-CASES=(${@:-good broken tampered wrongkey downgrade cut})
+CASES=(${@:-good wait quit broken tampered wrongkey downgrade cut})
 for name in "${CASES[@]}"; do run_case "$name" > "$ROOT/$name.log" 2>/dev/null & done
 wait
 total=0

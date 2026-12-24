@@ -8,13 +8,13 @@ struct BundleSwap {
     }
 
     /// 把 staged 换到 target 的位置。成功后旧版在 staged 原来的位置，留着回退用。
-    /// 换完再用 verify 查一遍，不对就换回去。
+    /// 换完再用 verify 查一遍，不对就换回去。抛 restoreFailed 时旧版没能回到原位，还在 staged 旁边，不能删。
     func install(_ staged: URL, over target: URL, verify: (URL) throws -> Void) throws {
         try exchange(staged, target)
         do {
             try verify(target)
         } catch {
-            try exchange(staged, target)
+            guard (try? exchange(staged, target)) != nil else { throw UpdateError.restoreFailed }
             throw error
         }
     }
@@ -29,14 +29,12 @@ struct BundleSwap {
         let parked = staged.deletingLastPathComponent().appending(path: "previous-\(UUID().uuidString)").path
         guard rename(target.path, parked, 0) == 0 else { throw UpdateError.replaceFailed }
         guard rename(staged.path, target.path, 0) == 0 else {
-            _ = rename(parked, target.path, 0)
-            throw UpdateError.replaceFailed
+            throw rename(parked, target.path, 0) == 0 ? UpdateError.replaceFailed : UpdateError.restoreFailed
         }
         guard rename(parked, staged.path, 0) == 0 else {
             // 旧版挪不到回退的位置：新版撤下来，旧版放回去。
-            _ = rename(target.path, staged.path, 0)
-            _ = rename(parked, target.path, 0)
-            throw UpdateError.replaceFailed
+            let restored = rename(target.path, staged.path, 0) == 0 && rename(parked, target.path, 0) == 0
+            throw restored ? UpdateError.replaceFailed : UpdateError.restoreFailed
         }
     }
 

@@ -67,10 +67,23 @@ struct ArchiveTests {
         #expect(result { $0.add("Test.app/a", flags: 1) } == .badArchive)
     }
 
+    @Test("压缩过的条目能解；解压后大小和写的不一样：不收")
+    func deflated() throws {
+        func result(_ claimed: Int?) throws -> UpdateError? {
+            var zip = ZipBuilder()
+            zip.add("Test.app/", mode: 0o040755)
+            try zip.add(deflated: "Test.app/a", Data(repeating: 7, count: 5000), claiming: claimed)
+            return thrown { _ = try ZipArchive(zip.finish()).extract(to: workspace.directory(UUID().uuidString)) }
+        }
+        #expect(try result(nil) == nil)
+        for claimed in [0, 1, 4999, 5001, 50_000] { #expect(try result(claimed) == .badArchive) }
+    }
+
     @Test("截断的、不是 zip 的：不收，也不崩")
     func damaged() throws {
         var zip = ZipBuilder()
         zip.add("Test.app/a", Data("hello".utf8))
+        try zip.add(deflated: "Test.app/b", Data("hello hello hello".utf8))
         let whole = zip.finish()
         for length in 0..<whole.count {
             #expect(thrown { _ = try ZipArchive(Data(whole.prefix(length))) } == .badArchive)
@@ -123,6 +136,15 @@ struct BundleCheckTests {
             #expect(try run("/bin/sh", ["-c", "cd \"$1\" && \(change)", "sh", app.path]) == 0)
             #expect(thrown { try BundleCheck.verify(app, matches: manifest(), current: current) } == .badBundle)
         }
+    }
+    @Test("不支持这台 Mac 的芯片") func architecture() throws {
+        #if arch(arm64)
+        let other = "x86_64"
+        #else
+        let other = "arm64e"
+        #endif
+        let app = try TestApp.make(at: workspace.url.appending(path: "New.app"), version: "1.1", thin: other)
+        #expect(thrown { try BundleCheck.verify(app, matches: manifest(), current: current) } == .badBundle)
     }
     @Test("里面有符号链接") func symlink() throws {
         let app = try app()
@@ -178,6 +200,28 @@ struct BundleSwapTests {
         }
         #expect(thrown { try swap.install(new, over: old) { _ in } } == .replaceFailed)
         #expect(intact)
+    }
+    @Test("第二步失败，旧版也放不回去：说清楚，旧版还留着") func restoreFails() throws {
+        var step = 0
+        var swap = BundleSwap()
+        swap.rename = { from, to, flags in
+            if flags != 0 { return ENOTSUP }
+            step += 1
+            return step > 1 ? EACCES : Foundation.rename(from, to) == 0 ? 0 : errno
+        }
+        #expect(thrown { try swap.install(new, over: old) { _ in } } == .restoreFailed)
+        let staging = workspace.url.appending(path: "staging")
+        #expect(try FileManager.default.contentsOfDirectory(at: staging, includingPropertiesForKeys: nil).compactMap(version).sorted() == ["new", "old"])
+    }
+    @Test("换上以后检查不过，又换不回去：说清楚") func undoFails() {
+        var calls = 0
+        var swap = BundleSwap()
+        swap.rename = { from, to, flags in
+            calls += 1
+            return calls > 1 ? EACCES : renamex_np(from, to, flags) == 0 ? 0 : errno
+        }
+        #expect(thrown { try swap.install(new, over: old) { _ in throw UpdateError.badBundle } } == .restoreFailed)
+        #expect(version(new) == "old")
     }
     @Test("能不能原地替换：系统挪到随机位置的、没有写权限的、符号链接，都不行") func location() throws {
         let app = try TestApp.make(at: workspace.url.appending(path: "Applications/Real.app"), version: "1.0")
