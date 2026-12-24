@@ -4,7 +4,8 @@ import TesseraCore
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let permission = AccessibilityPermission()
+    /// 端到端测试的副本不去问系统：问一次，系统就会在辅助功能名单里记下一条。
+    private let permission = AccessibilityPermission(forcedTrusted: UpdateDebug.isActive ? false : nil)
     private let settings = AppSettings()
     private let engine = WindowEngine()
     private let hotkeys = HotkeyCenter()

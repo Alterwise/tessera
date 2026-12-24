@@ -8,7 +8,7 @@ import Observation
 final class AccessibilityPermission {
     private(set) var isTrusted: Bool
 
-    /// forcedTrusted 只给截图用：固定显示「已授权」或「未授权」，不去查系统。
+    /// forcedTrusted 只给截图和端到端测试用：固定显示「已授权」或「未授权」，不去查系统。
     @ObservationIgnored private let forced: Bool?
 
     init(forcedTrusted: Bool? = nil) {
